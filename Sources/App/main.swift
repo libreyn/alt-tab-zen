@@ -347,6 +347,15 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 }
 
+if Bundle.main.bundleIdentifier == BundleMigration.current, !CommandLine.arguments.contains("--smoke") {
+    // Do not start two sets of hotkeys or two writers during a manual upgrade.
+    if NSRunningApplication.runningApplications(withBundleIdentifier: BundleMigration.previous)
+        .contains(where: { !$0.isTerminated }) {
+        NSLog("Quit the earlier version of AltTabZen before opening this version.")
+        exit(1)
+    }
+    BundleMigration.run()
+}
 let app = NSApplication.shared
 let controller = Controller()
 app.setActivationPolicy(.accessory)

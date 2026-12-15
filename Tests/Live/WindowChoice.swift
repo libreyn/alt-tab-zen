@@ -18,7 +18,7 @@ import AppKit
             fixture(count, interactive: CommandLine.arguments.contains("--interactive"))
             return
         }
-        let id = "io.github.chanjeon-dev.AltTabZen"
+        let id = "com.thezensuite.AltTabZen"
         guard AXIsProcessTrusted(),
               let app = NSRunningApplication.runningApplications(withBundleIdentifier:id).first,
               let defaults = UserDefaults(suiteName:id),
