@@ -6,6 +6,13 @@ import ZenUI
 @testable import AltTabZen
 
 final class SettingsTests: XCTestCase {
+    @MainActor func testCommandTabFallsBackWhenPausedDisabledOrUntrusted() {
+        XCTAssertTrue(Controller.shouldInterceptCommandTab(paused: false, trusted: true, enabled: true))
+        XCTAssertFalse(Controller.shouldInterceptCommandTab(paused: false, trusted: false, enabled: true))
+        XCTAssertFalse(Controller.shouldInterceptCommandTab(paused: true, trusted: true, enabled: true))
+        XCTAssertFalse(Controller.shouldInterceptCommandTab(paused: false, trusted: true, enabled: false))
+    }
+
     @MainActor
     func testSettingsInBothAppearances() throws {
         _ = NSApplication.shared

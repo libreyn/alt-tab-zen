@@ -17,9 +17,9 @@
 "No apps to switch to" = "No apps to switch to";
 "No matches" = "No matches";
 "Switch apps with AltTabZen" = "Switch apps with AltTabZen";
-"Open Accessibility settings" = "Open Accessibility settings";
+"Open Settings…" = "Open Settings…";
 "Not now" = "Not now";
-"setup.message" = "Enable AltTabZen in Accessibility to use ⌘Tab and filter minimized windows.\n\nWindow titles and states stay on your Mac. Without access, you can still switch apps with ⌃⌥Tab or the menu bar icon.";
+"setup.message" = "Enable AltTabZen in %@ to use ⌘Tab and filter minimized windows.\n\nWindow titles and states stay on your Mac. Without access, you can still switch apps with ⌃⌥Tab or the menu bar icon.";
 "Launch at login" = "Launch at login";
 "Approve in Login Items…" = "Approve in Login Items…";
 "Icon size" = "Icon size";

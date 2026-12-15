@@ -1,13 +1,13 @@
 {
-  "originHash" : "67b14a8ef2db2d79ebf615643dd8a16d4e58f2d448ac43eed4ef4461b7fa87ca",
+  "originHash" : "f8a6c262971a157913c2af0f4a498f85b99ee21db9b5b5ae11f0bacbf7085711",
   "pins" : [
     {
       "identity" : "zen-kit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/libreyn/zen-kit.git",
       "state" : {
-        "revision" : "0ed8d3893c11f247483b8e8145e9b973e6303a86",
-        "version" : "0.1.0"
+        "revision" : "7fe1902aa567b2e126f471b6fad7935f7373e26c",
+        "version" : "0.2.0"
       }
     }
   ],

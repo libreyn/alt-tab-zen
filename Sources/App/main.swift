@@ -1,3 +1,4 @@
+import ZenCompatibility
 import AppKit
 import Carbon.HIToolbox
 import DeckCore
@@ -33,7 +34,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var snapshotContext: ScanContext?
     private var pendingSelection: (pid: pid_t?, currentOnly: Bool, backwards: Bool)?
     private var context: ScanContext {
-        ScanContext(trusted: AXIsProcessTrusted(),
+        ScanContext(trusted: ZenPermissions.live.isTrusted,
                     locate: UserDefaults.standard.bool(forKey: "currentScreen"),
                     visibleOnly: UserDefaults.standard.bool(forKey: "visibleSpacesOnly"))
     }
@@ -119,6 +120,10 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         refresh()
     }
 
+    static func shouldInterceptCommandTab(paused: Bool, trusted: Bool, enabled: Bool) -> Bool {
+        enabled && !paused && trusted
+    }
+
     private func updateShortcuts(front: NSRunningApplication?, trusted: Bool) {
         let paused = front.flatMap { app in
             appRules[app.deckID]?.pauses(fullscreen: trusted && fullscreenPID == app.processIdentifier)
@@ -132,7 +137,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 lastTapAttempt = .distantPast
             }
         }
-        if paused || !trusted || !useCommandTab {
+        if !Self.shouldInterceptCommandTab(paused: paused, trusted: trusted, enabled: useCommandTab) {
             commandTab.update(enabled: false)
         } else if !commandTab.active && Date().timeIntervalSince(lastTapAttempt) > 5 {
             lastTapAttempt = Date()
@@ -141,7 +146,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func refresh() {
-        if panel.isVisible && deck.trusted != AXIsProcessTrusted() {
+        if panel.isVisible && deck.trusted != ZenPermissions.live.isTrusted {
             dismiss()
             snapshot.removeAll()
             snapshotContext = nil
@@ -324,7 +329,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let filters = deck.filters
         let query = deck.query
         let entries = deck.entries
-        let trusted = deck.trusted && AXIsProcessTrusted()
+        let trusted = deck.trusted && ZenPermissions.live.isTrusted
         dismiss()
         lastScan = .distantPast
         guard let entry else { return }

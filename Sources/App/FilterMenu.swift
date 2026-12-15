@@ -1,3 +1,4 @@
+import ZenCompatibility
 import ZenUI
 import UniformTypeIdentifiers
 import AppKit
@@ -42,8 +43,8 @@ extension Controller {
             button.image = NSImage(systemSymbolName:symbol,accessibilityDescription:nil)
             return button
         }
-        if !AXIsProcessTrusted() {
-            item("Enable Accessibility…","exclamationmark.triangle",#selector(permissions))
+        if !ZenPermissions.live.isTrusted {
+            item("Enable \(ZenPermissions.accessibilityName())…","exclamationmark.triangle",#selector(permissions))
         }
         item("Search All Apps","magnifyingglass",#selector(search))
         item("Current App Windows","macwindow.on.rectangle",#selector(current))

@@ -35,7 +35,7 @@ struct SwitcherSettings: View {
 
     var body: some View {
         ZenSettings(tabs: ZenTabs("Switcher", "Window Filters"), services: services, height: 510,
-                    accessibilityHint: "Enable Accessibility for ⌘Tab and individual windows. ⌃⌥Tab can still switch apps.",
+                    accessibilityHint: "Enable access for ⌘Tab and individual windows. ⌃⌥Tab can still switch apps.",
                     permissions: owner.permissions, initial: initial) { section in
             Form {
                 if section == .primary { switcher } else { windowFilters }
@@ -78,7 +78,7 @@ struct SwitcherSettings: View {
             Text("Switching")
         } footer: {
             if !services.trusted && commandTab {
-                Button("Enable Accessibility for ⌘Tab…", action: owner.permissions)
+                Button("Enable access for ⌘Tab…", action: owner.permissions)
             } else if !owner.shortcutsPaused && owner.keys.count == 2 {
                 Label("⌃⌥Tab is also available.", systemImage: "keyboard").foregroundStyle(.secondary)
             }
@@ -101,7 +101,7 @@ struct SwitcherSettings: View {
             Toggle("Only windows on visible desktops",isOn:$visibleSpaces)
         }
         if !services.trusted {
-            Button("Enable Accessibility for window filters…") { owner.permissions() }
+            Button("Enable access for window filters…") { owner.permissions() }
         }
     }
 

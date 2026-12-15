@@ -2,6 +2,12 @@
 
 Run these checks on a logged-in Mac with the requested build running. Follow the case index in order. An agent can use the application's accessibility tree and keyboard or pointer controls for the UI steps. Run shell commands from this repository's root.
 
+## Compatibility evidence
+
+Record the output of `sw_vers`, hardware architecture, app build and whether this is a virtual or physical Mac. Keep CI, synthetic policy checks and device results separate. Do not change permissions without authorization.
+
+With access unavailable, verify that the system retains Command-Tab. If an approved separate test account grants access, verify shortcut interception and fallback after access is lost. Record the keyboard layout and display arrangement.
+
 ## 1. Choose a scope
 
 - **Smoke** covers the everyday path. Run all rows marked Smoke.
