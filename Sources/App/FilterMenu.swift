@@ -7,7 +7,6 @@ import SwiftUI
 
 extension Controller {
     var preferences: Filters {
-        let defaults = UserDefaults.standard
         var filters = Filters()
         filters.groupApps = defaults.object(forKey:"groupApps") as? Bool ?? true
         filters.hideWindowless = defaults.object(forKey:"hideWindowless") as? Bool ?? true
@@ -98,7 +97,7 @@ extension Controller {
         guard let id = sender.representedObject as? String else { return }
         var excluded = preferences.excluded
         excluded[id] = excluded[id] == nil ? sender.title : nil
-        UserDefaults.standard.set(excluded, forKey: "excludedApps")
+        defaults.set(excluded, forKey: "excludedApps")
     }
 
     @objc private func pickApp() {
@@ -113,7 +112,7 @@ extension Controller {
         for url in picker.urls {
             excluded[Bundle(url: url)?.bundleIdentifier ?? url.path] = url.deletingPathExtension().lastPathComponent
         }
-        UserDefaults.standard.set(excluded, forKey: "excludedApps")
+        defaults.set(excluded, forKey: "excludedApps")
     }
 }
 

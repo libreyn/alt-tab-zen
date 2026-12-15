@@ -1,5 +1,6 @@
 {
   "product": "AltTabZen",
+  "module": "AltTabModule",
   "repository": "thezensuite/alt-tab-zen",
   "bundleID": "com.thezensuite.AltTabZen",
   "sparkleSigningAccount": "io.github.chanjeon-dev.AltTabZen",
