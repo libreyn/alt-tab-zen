@@ -36,7 +36,13 @@ for arch in arm64 x86_64; do
 done
 exe="$app/Contents/MacOS/AltTabZen"
 lipo -create "$stage/AltTabZen-arm64" "$stage/AltTabZen-x86_64" -output "$exe"
-lipo "$exe" -verify_arch arm64 x86_64
+archs=$(lipo -archs "$exe")
+for arch in arm64 x86_64; do
+    if [[ " $archs " != *" $arch "* ]]; then
+        echo "Missing $arch slice in AltTabZen (found: $archs)" >&2
+        exit 1
+    fi
+done
 strip -S "$exe"
 icons="$stage/AppIcon.iconset"
 mkdir -p "$icons" "$app/Contents/Resources"
