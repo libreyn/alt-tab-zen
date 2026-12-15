@@ -99,7 +99,7 @@ import AppKit
     }
 
     static func run(_ app:NSRunningApplication) throws -> Int32 {
-        let fixtureID = "io.github.chanjeon-dev.AltTabZen.test."
+        let fixtureID = "com.thezensuite.AltTabZen.test."
         guard ["ZenTarget", "ZenStart", "ZenEmpty"].allSatisfy({
             NSRunningApplication.runningApplications(withBundleIdentifier: fixtureID + $0).isEmpty
         }) else { print("Finish the interactive fixtures before running the automated check."); return 2 }

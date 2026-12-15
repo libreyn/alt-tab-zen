@@ -15,7 +15,7 @@ test "$("$tools/generate_keys" --account "$account" -p)" = "$expected"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 cp "dist/$name" "$stage/"
-base="https://github.com/libreyn/alt-tab-zen/releases/download/v$version"
+base="https://github.com/thezensuite/alt-tab-zen/releases/download/v$version"
 "$tools/generate_appcast" --account "$account" --download-url-prefix "$base/" "$stage"
 grep -Fq "$base/$name" "$stage/appcast.xml"
 grep -Fq "<sparkle:bundleIdentifier>$account</sparkle:bundleIdentifier>" "$stage/appcast.xml"

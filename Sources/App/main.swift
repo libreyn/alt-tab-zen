@@ -29,7 +29,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var shortcutsPaused = false
     private var fullscreenPID: pid_t?
     var lastTapAttempt = Date.distantPast
-    let queue = DispatchQueue(label: "AltTabZen.inventory", qos: .userInitiated)
+    let queue = DispatchQueue(label: "com.thezensuite.AltTabZen.inventory", qos: .userInitiated)
     var snapshot = [Entry]()
     private var snapshotContext: ScanContext?
     private var pendingSelection: (pid: pid_t?, currentOnly: Bool, backwards: Bool)?

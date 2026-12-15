@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 
 APP = "AltTabZen"
-REPO = "libreyn/alt-tab-zen"
+REPO = "thezensuite/alt-tab-zen"
 UNIVERSAL = True
 ROOT = Path(__file__).resolve().parent
 BASE = f"https://github.com/{REPO}"

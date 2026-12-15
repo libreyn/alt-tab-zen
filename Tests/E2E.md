@@ -111,7 +111,7 @@ Open **Settings** and confirm it starts on **Switcher**. Compare **Small** and *
 
 ## 5. Clean up
 
-Dismiss the switcher with Escape before releasing any remaining test modifiers. Reverse fixture-specific rules and exclusions, then restore the original filter, grouping, shortcut and size settings. Click **Finish Fixtures** in ZenStart. Verify ZenStart, ZenTarget and ZenEmpty exit, and verify the shell exits. Restore the original focus if the user has not changed it. If a fixture closed unexpectedly, identify the remaining test processes by their exact bundle IDs under `io.github.chanjeon-dev.AltTabZen.test.` before closing them.
+Dismiss the switcher with Escape before releasing any remaining test modifiers. Reverse fixture-specific rules and exclusions, then restore the original filter, grouping, shortcut and size settings. Click **Finish Fixtures** in ZenStart. Verify ZenStart, ZenTarget and ZenEmpty exit, and verify the shell exits. Restore the original focus if the user has not changed it. If a fixture closed unexpectedly, identify the remaining test processes by their exact bundle IDs under `com.thezensuite.AltTabZen.test.` before closing them.
 
 ## 6. Record the result
 

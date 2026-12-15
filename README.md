@@ -13,7 +13,7 @@ AltTabZen shows one icon per app by default. If two of your three browser window
 
 ## Installation
 
-**[Download AltTabZen 0.5.1 for macOS](https://github.com/libreyn/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/libreyn/alt-tab-zen/releases) · [SHA-256](https://github.com/libreyn/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
+**[Download AltTabZen 0.5.1 for macOS](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/thezensuite/alt-tab-zen/releases) · [SHA-256](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
 
 Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon and Intel Macs. You don’t need Xcode to install it.
 
@@ -114,7 +114,7 @@ The test opens two temporary apps and sends Command-Tab. It minimizes the select
 Use Xcode 15.4 or newer to build from source.
 
 ```sh
-git clone https://github.com/libreyn/alt-tab-zen.git
+git clone https://github.com/thezensuite/alt-tab-zen.git
 cd alt-tab-zen
 swift test
 ./build.sh dev
@@ -137,9 +137,9 @@ Keep the bundle ID and signing team consistent across releases. Compare `codesig
 
 Left-click opens app search. Right-click or Control-click opens the menu. Press ⌘, from the panel or choose **Settings…**. Each settings session starts on **Switcher** and ends with **System**. Press Escape to dismiss the panel without selecting anything.
 
-The app pins [ZenKit](https://github.com/libreyn/zen-kit) in Swift Package Manager. Follow the [design conventions](https://github.com/libreyn/zen-kit/blob/0.2.0/DESIGN.md) for shared controls and icon exports. Product behavior stays in this repository. See [ZenApp.json](ZenApp.json) and [the light and dark settings snapshots](Tests/References).
+The app pins [ZenKit](https://github.com/thezensuite/zen-kit) in Swift Package Manager. Follow the [design conventions](https://github.com/thezensuite/zen-kit/blob/0.2.0/DESIGN.md) for shared controls and icon exports. Product behavior stays in this repository. See [ZenApp.json](ZenApp.json) and [the light and dark settings snapshots](Tests/References).
 
-Run `swift test` for the logic and offscreen UI tests. CI runs on macOS 15, 26 and 27. Each host renders synthetic views and compares its reviewed [reference set](https://github.com/libreyn/zen-kit/blob/0.2.0/DESIGN.md#compatibility) when present. Run `python3 -B .build/checkouts/zen-kit/Tools/verify_app.py` after resolving dependencies to check metadata, the icon master and tracked text. [Device E2E](Tests/E2E.md) is separate.
+Run `swift test` for the logic and offscreen UI tests. CI runs on macOS 15, 26 and 27. Each host renders synthetic views and compares its reviewed [reference set](https://github.com/thezensuite/zen-kit/blob/0.2.0/DESIGN.md#compatibility) when present. Run `python3 -B Tests/verify_app.py` after resolving dependencies to check metadata, the icon master and tracked text. [Device E2E](Tests/E2E.md) is separate.
 
 ### Release automation
 
@@ -163,8 +163,8 @@ Publication builds a fresh candidate, commits only the version metadata and READ
 
 Starting with v0.5.1, AltTabZen is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Earlier releases through v0.5.0 retain their MIT terms. The [notices](NOTICE) preserve the original copyright and permission notice.
 
-For the corresponding source, open the [release for your version](https://github.com/libreyn/alt-tab-zen/releases) and download **Source code (zip)** or **Source code (tar.gz)**. The app includes the license and notices for AltTabZen, ZenKit and Sparkle in `Contents/Resources`.
+For the corresponding source, open the [release for your version](https://github.com/thezensuite/alt-tab-zen/releases) and download **Source code (zip)** or **Source code (tar.gz)**. The app includes the license and notices for AltTabZen, ZenKit and Sparkle in `Contents/Resources`.
 
 ---
 
-Made by [Libreyn](https://github.com/libreyn) · *Software should be as free as rain.*
+Part of [Zen Suite](https://github.com/thezensuite).
