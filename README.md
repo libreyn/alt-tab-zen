@@ -1,0 +1,170 @@
+<p align="center">
+  <img src="Resources/AppIcon.png" width="108" alt="AltTabZen icon">
+</p>
+<h1 align="center">AltTabZen</h1>
+<p align="center">A quieter ⌘Tab for macOS.</p>
+<p align="center">macOS 14+ · Apple Silicon & Intel · English · GPL-3.0-only</p>
+
+![AltTabZen showing one icon per app with Notes selected](docs/switcher.png)
+
+Keep the apps you use in the switcher. Hide the ones you leave running in the background.
+
+AltTabZen shows one icon per app by default. If two of your three browser windows are minimized, switching takes you to the remaining window. Minimize the last one and the browser leaves the strip. You can also exclude specific apps, skip apps hidden with ⌘H, or switch between individual windows.
+
+## Installation
+
+**[Download AltTabZen 0.5.1 for macOS](https://github.com/libreyn/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/libreyn/alt-tab-zen/releases) · [SHA-256](https://github.com/libreyn/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
+
+Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon and Intel Macs. You don’t need Xcode to install it.
+
+1. Download **AltTabZen-0.5.1.dmg**. On GitHub Releases, choose the DMG under **Assets**. The source archives contain code only.
+2. Open the DMG, drag **AltTabZen** onto **Applications**, then eject the disk image.
+3. Open **AltTabZen** from Applications. Look for the three-bar icon in the menu bar.
+
+### If macOS blocks the first launch
+
+This build is ad hoc signed and **has not been notarized by Apple**. macOS may say it cannot verify the developer or check the app for malicious software.
+
+If you downloaded the DMG from this repository and trust it, try opening the installed app once. Then go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to AltTabZen. Confirm when prompted. If macOS reports malware or a damaged app, stop and do not override the warning. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
+
+<details>
+<summary>Optional download integrity check</summary>
+
+Download both the DMG and the matching <code>.sha256</code> file to Downloads. Run these commands in Terminal and check for <code>AltTabZen-0.5.1.dmg: OK</code>.
+
+```sh
+cd ~/Downloads
+shasum -a 256 -c AltTabZen-0.5.1.dmg.sha256
+```
+
+</details>
+
+### Set up switching
+
+1. Choose **Open Accessibility settings** and enable **AltTabZen** in **System Settings → Privacy & Security → Accessibility**. If it’s missing, click **+** and select the app in Applications. Choose **Not now** to try basic app switching with ⌃⌥Tab without this permission.
+2. Right-click the menu bar icon and choose **Excluded Apps**. Check the apps you want to leave out.
+3. Hold ⌘ and press Tab. Move the pointer over an icon or keep pressing Tab. Release ⌘ to switch.
+
+To use the system switcher again, uncheck **Settings → Switcher → Use AltTabZen for ⌘Tab** or quit the app. Your keyboard mappings stay unchanged.
+
+### Update
+
+For versions before 0.3.0, quit AltTabZen, download the latest DMG, and replace the app in Applications. Launch the new copy. If ⌘Tab still opens the system switcher, remove the previous entry in **Accessibility** with **−**, then use **+** to add the installed copy again. Ad hoc signatures can change with each build.
+
+Starting with 0.3.0, Sparkle checks GitHub Releases daily and downloads signed updates for installation on quit. Open **Settings → System** to disable **Auto Update** or use **Check Now**. Both the feed and disk image must pass signature verification.
+
+## Controls
+
+Left-click the menu bar icon to open Search All Apps. Right-click for quick actions, settings and quit.
+
+| Input | Action |
+|---|---|
+| Command + Tab / Command + Shift + Tab | Cycle forward / backward. Release Command to switch |
+| Control + Option + Tab | Cycle forward. Keep Option held to keep the panel open |
+| Control + Option + Shift + Tab | Cycle backward |
+| Release Option | Switch to the selection |
+| / during Command + Tab or Space during Control + Option + Tab | Keep the panel open for search. Release modifiers before typing |
+| Left / Right while cycling | Move across the icon strip |
+| Up / Down, Return, Esc | Move, confirm, cancel |
+| Hover over an icon | Select it. Release the held modifier or press Return in search to switch |
+| Click an icon | Switch immediately |
+| Command + M | Toggle minimization of the selected window |
+| Menu → Current App Windows | Limit search to the frontmost app |
+
+## Settings
+
+Right-click the menu bar icon and choose **Settings…**. Settings always opens on **Switcher**. Preview icon sizes and adjust shortcuts and grouping here. **System** contains login, Accessibility and update controls. **Window Filters** controls which windows appear. **Excluded Apps** and **App Rules** are directly accessible from the menu.
+
+- **Launch at login** registers the installed app with macOS. If approval is pending, choose **Approve in Login Items…**.
+- The switcher follows the system appearance. **Icon size** offers Automatic, Small, Medium and Large. Automatic shrinks icons to fit more apps.
+- **Minimized windows** and **Hidden apps** each offer Show, Show last and Exclude. An ordinary matching window takes priority over a deferred one when grouping.
+- **App rules** lets you exclude full-screen windows, apps without windows, or windows matching a case-insensitive title fragment per app. You can also pause both shortcuts while the app is active or in full screen. Reset clears that app’s rule. Global exclusions still apply.
+- **Only on display under pointer** checks the window center. **Only windows on visible desktops** matches on-screen windows by process and bounds. This excludes hidden and minimized windows and can confuse identically positioned windows from the same app on different desktops. Both filters omit windows with unknown geometry.
+
+## Filters
+
+By default the palette shows one icon per app, skipping minimized windows and apps without eligible windows. The most recent matching window represents each app. Minimizing every window removes that app even if the windowless filter is off. Use the menu to toggle grouping, windowless apps, minimized windows and hidden apps independently. Current-app search lists individual windows and respects exclusions.
+
+Use **Excluded Apps** to check apps to exclude. **Choose other apps…** adds apps from disk. Uncheck an app to restore it, even if it has quit. Preferences are local and survive relaunches.
+
+With Accessibility enabled, AltTabZen handles Command + Tab and Command + Shift + Tab while running. Uncheck **Settings → Switcher → Use AltTabZen for ⌘Tab** to restore the native switcher immediately. The app leaves hardware modifier mappings and system shortcut preferences untouched. The event tap checks Tab key codes and modifiers. It does not record typed text. If the tap is unavailable, the native switcher remains available.
+
+Search matches all space-separated tokens across the app name and title. The hotkeys leave Option + Tab available for other utilities. If registration fails, the menu displays a conflict warning and search remains available.
+
+## Privacy and limitations
+
+No accounts, telemetry or screen recording. Update checks and downloads contact GitHub Releases. Accessibility provides window titles, focus and minimized state. The switcher runs locally. Preferences, exclusions and any title fragments you enter in rules are saved locally.
+
+The serial inventory queue samples foreground focus every 500 ms and refreshes windows on observed changes or approximately every 1.5 seconds. Window identities use CFEqual on AX elements. In window mode an unanswered AX query or empty window array is treated as windowless until the next scan. Without permission, window-based filters are suspended. The strip stays fixed during selection. When you confirm a choice, AltTabZen rechecks the window. If it closed or no longer matches your filters, a grouped app choice can switch to another matching window in the same process. A specific window choice is canceled instead. Window titles remain in memory and are never written to disk by the app.
+
+Focus history starts at launch. Rapid changes between samples can be missed. Only windows exposed by each app's AX interface are included. Other Spaces, tab groups, minimized windows and full-screen windows depend on the owning app. No private WindowServer APIs or thumbnails are used.
+
+For a smoke check, quit AltTabZen, then run `open -n -W --stdout /tmp/alttabzen-smoke.log /Applications/AltTabZen.app --args --smoke` and inspect the log. Expect two hotkeys, a visible key panel and a nonempty list. AX indicates window-mode permission. The check exercises selection and an empty query result without committing a window switch.
+
+## Testing
+
+See the [end-to-end test guide](Tests/E2E.md) for Smoke, Full and individual cases. Use `./Tests/Live/window-choice.sh --fixtures` to open disposable apps for interactive switching tests.
+
+Run `./Tests/Live/window-choice.sh` on an idle Mac with AltTabZen running. Both the terminal and AltTabZen need Accessibility access. Enable Command-Tab, app grouping and the filter that hides minimized windows.
+
+The test opens two temporary apps and sends Command-Tab. It minimizes the selected test window while Command is held, then checks that the other window of the same app receives focus and the first stays minimized. Leave the keyboard and mouse idle until it finishes. Exit code 2 means the setup was incomplete or the run was interrupted.
+
+## Build and distribution
+
+Use Xcode 15.4 or newer to build from source.
+
+```sh
+git clone https://github.com/libreyn/alt-tab-zen.git
+cd alt-tab-zen
+swift test
+./build.sh dev
+open dist/dev/AltTabZen-*-dev.dmg
+```
+
+All modes build both arm64 and x86_64. Each writes an app, a disk image with an Applications shortcut, and a SHA-256 checksum under `dist/<mode>/`.
+
+| Command | Purpose |
+|---|---|
+| `./build.sh dev` | Ad hoc build for testing. CI produces this artifact only. Rebuilds can invalidate Accessibility access. |
+| `SIGN_IDENTITY='…' ./build.sh local` | Use the same persistent signing identity in your keychain for every local build. Do not distribute these images. |
+| `SIGN_IDENTITY='Developer ID Application: …' NOTARY_PROFILE='…' ./build.sh release` | Sign the app and DMG, submit the DMG for notarization, staple and validate the ticket, then assess with Gatekeeper. |
+
+For release builds, provision a Developer ID Application identity with its private key and an [Apple notarytool keychain profile](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) on the signing Mac. Keep credentials outside the repo. Forks must replace the bundle identifier, update URLs and public key before distribution.
+
+Keep the bundle ID and signing team consistent across releases. Compare `codesign -dr -` on successive app bundles and test updating a previously authorized copy on a separate Mac before publishing. The app does not modify the macOS privacy database. See [Apple's code requirement guide](https://developer.apple.com/documentation/security/applying-code-requirements).
+
+### Shared interface
+
+Left-click opens app search. Right-click or Control-click opens the menu. Press ⌘, from the panel or choose **Settings…**. Each settings session starts on **Switcher** and ends with **System**. Press Escape to dismiss the panel without selecting anything.
+
+The app pins [ZenKit](https://github.com/libreyn/zen-kit) in Swift Package Manager. Follow the [design conventions](https://github.com/libreyn/zen-kit/blob/0.1.0/DESIGN.md) for shared controls and icon exports. Product behavior stays in this repository. See [ZenApp.json](ZenApp.json) and [the light and dark settings snapshots](Tests/References).
+
+Run `swift test` for the logic and offscreen UI tests. CI compares snapshots on macOS 15. Run `python3 -B .build/checkouts/zen-kit/Tools/verify_app.py` after resolving dependencies to check metadata, the icon master and tracked text. [Device E2E](Tests/E2E.md) is separate.
+
+### Release automation
+
+Use an Apple silicon Mac with Xcode, Python 3.9+, Git and the matching Sparkle key in the login Keychain. Start from a clean feature branch containing the latest `origin/main`. This workflow produces the current ad hoc build without Apple notarization.
+
+```sh
+./release.py patch
+```
+
+The default command rehearses the release in a temporary copy of tracked files. It bumps the marketing version and build number, updates download links, runs the release tool tests and both Swift test configurations, builds the DMG, signs the update and checks the mounted app, architecture, checksum and feed. Look in the printed folder under `dist/releases/`. This mode leaves the checkout, GitHub and installed app unchanged.
+
+For a public release, authenticate GitHub CLI with push and release access, check your Git author and prepare English Markdown notes outside the checkout. Run **one** command with the intended version. Use `patch`, `minor`, `major` or a higher stable `X.Y.Z`.
+
+```sh
+./release.py patch --publish --notes /path/to/notes.md
+```
+
+Publication builds a fresh candidate, commits only the version metadata and README, pushes the current branch and waits for its GitHub build. It verifies a draft by downloading all three assets, fast-forwards `main`, publishes the latest stable release and checks the public downloads. It never force-pushes or overwrites an asset. If interrupted after the version commit, keep the same branch and use the printed `./release.py --publish --resume DIR` command. Check any reported tag, draft or branch mismatch before retrying. Keep private keys out of Git.
+
+## License
+
+Starting with v0.5.1, AltTabZen is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Earlier releases through v0.5.0 retain their MIT terms. The [notices](NOTICE) preserve the original copyright and permission notice.
+
+For the corresponding source, open the [release for your version](https://github.com/libreyn/alt-tab-zen/releases) and download **Source code (zip)** or **Source code (tar.gz)**. The app includes the license and notices for AltTabZen, ZenKit and Sparkle in `Contents/Resources`.
+
+---
+
+Made by [Libreyn](https://github.com/libreyn) · *Software should be as free as rain.*

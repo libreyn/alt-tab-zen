@@ -1,0 +1,49 @@
+import Foundation
+
+public enum IconSize: String, CaseIterable {
+    case automatic, small, medium, large
+
+    var target: CGFloat {
+        switch self {
+        case .automatic: return 112
+        case .small: return 72
+        case .medium: return 96
+        case .large: return 128
+        }
+    }
+}
+
+public struct StripLayout {
+    public let tile: CGFloat
+    public let slots: Int
+    public let size: CGSize
+    public let gap: CGFloat = 4
+    public let captionHeight: CGFloat = 42
+    public let topInset: CGFloat = 14
+
+    public init(count: Int, screenWidth: CGFloat, searching: Bool, iconSize: IconSize = .automatic) {
+        let limit = floor(screenWidth * 0.9)
+        let available = max(1, limit - 36)
+        let minimumTile = iconSize == .automatic ? 72 : iconSize.target
+        slots = min(max(count, 1), max(1, Int((available + gap) / (minimumTile + gap))))
+        tile = min(iconSize.target, floor((available + gap) / CGFloat(slots)) - gap)
+        let width = 36 + CGFloat(slots) * (tile + gap) - gap
+        let minimum: CGFloat = searching ? 360 : (count == 0 ? 280 : 180)
+        size = CGSize(width: min(limit, max(width, minimum)), height: tile + captionHeight + topInset + (searching ? 46 : 0))
+    }
+
+    public func visible(count: Int, selected: Int) -> Range<Int> {
+        let start = max(0, min(count - slots, selected - slots / 2))
+        return start..<min(count, start + slots)
+    }
+
+    // AppKit window coordinates start at the lower left. The search field sits above the strip.
+    public func hitTest(_ point: CGPoint, visible: Range<Int>) -> Int? {
+        guard !visible.isEmpty, point.y >= captionHeight, point.y < captionHeight + tile else { return nil }
+        let pitch = tile + gap
+        let width = CGFloat(visible.count) * pitch - gap
+        let x = point.x - (size.width - width) / 2
+        guard x >= 0, x < width, x.truncatingRemainder(dividingBy: pitch) < tile else { return nil }
+        return visible.lowerBound + Int(x / pitch)
+    }
+}

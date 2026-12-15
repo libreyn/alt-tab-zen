@@ -1,0 +1,16 @@
+{
+  "product": "AltTabZen",
+  "repository": "libreyn/alt-tab-zen",
+  "bundleID": "io.github.chanjeon-dev.AltTabZen",
+  "primaryTab": "Switcher",
+  "secondaryTab": "Window Filters",
+  "symbol": "focus",
+  "minimumSystem": "14.0",
+  "capabilities": [
+    "login",
+    "accessibility",
+    "updates",
+    "globalShortcut"
+  ],
+  "shortcut": "⌃⌥Tab"
+}
