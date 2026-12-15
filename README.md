@@ -23,9 +23,9 @@ Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon an
 
 ### If macOS blocks the first launch
 
-This build is ad hoc signed and **has not been notarized by Apple**. macOS may say it cannot verify the developer or check the app for malicious software.
+Releases through v0.5.1 are ad hoc signed and **have not been notarized by Apple**. macOS may say it cannot verify the developer or check the app for malicious software.
 
-If you downloaded the DMG from this repository and trust it, try opening the installed app once. Then go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to AltTabZen. Confirm when prompted. If macOS reports malware or a damaged app, stop and do not override the warning. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
+For those older releases, if you downloaded the DMG from this repository and trust it, try opening the installed app once. Then go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to AltTabZen. Confirm when prompted. If macOS reports malware or a damaged app, stop and do not override the warning. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
 
 <details>
 <summary>Optional download integrity check</summary>
@@ -143,13 +143,25 @@ Run `swift test` for the logic and offscreen UI tests. CI compares snapshots on 
 
 ### Release automation
 
-Use an Apple silicon Mac with Xcode, Python 3.9+, Git and the matching Sparkle key in the login Keychain. Start from a clean feature branch containing the latest `origin/main`. This workflow produces the current ad hoc build without Apple notarization.
+Use an Apple silicon Mac with Xcode, Python 3.9+, Git and the matching Sparkle key in the login Keychain. Start from a clean feature branch containing the latest `origin/main`.
 
 ```sh
 ./release.py patch
 ```
 
-The default command rehearses the release in a temporary copy of tracked files. It bumps the marketing version and build number, updates download links, runs the release tool tests and both Swift test configurations, builds the DMG, signs the update and checks the mounted app, architecture, checksum and feed. Look in the printed folder under `dist/releases/`. This mode leaves the checkout, GitHub and installed app unchanged.
+This local rehearsal uses a temporary copy of tracked files, runs the release tests and both Swift test configurations, and checks the DMG, app metadata, architecture, licenses, checksum and Sparkle signatures. It creates development artifacts under `dist/releases/` without submitting to Apple or publishing. Do not distribute these files.
+
+For Apple distribution, install the Developer ID Application certificate and private key in the signing Mac’s Keychain. Use the same team across releases. Create a [notarytool Keychain profile](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) once. Enter credentials interactively and keep them out of Git and CI.
+
+```sh
+security find-identity -v -p codesigning
+xcrun notarytool store-credentials zen-suite
+export SIGN_IDENTITY='Developer ID Application: Your Name (ABCDE12345)'
+export NOTARY_PROFILE='zen-suite'
+./release.py patch --notarize
+```
+
+Replace the example identity with the full certificate name. The last command **uploads the DMG to Apple** without publishing to GitHub. It signs Sparkle’s helpers, the framework and the app with hardened runtime and secure timestamps, signs the DMG, waits for acceptance, staples the ticket and checks Gatekeeper. The checksum and Sparkle signatures cover the stapled DMG. If Apple rejects it, inspect the submission with `xcrun notarytool log SUBMISSION_ID --keychain-profile "$NOTARY_PROFILE"`.
 
 For a public release, authenticate GitHub CLI with push and release access, check your Git author and prepare English Markdown notes outside the checkout. Run **one** command with the intended version. Use `patch`, `minor`, `major` or a higher stable `X.Y.Z`.
 
@@ -157,7 +169,7 @@ For a public release, authenticate GitHub CLI with push and release access, chec
 ./release.py patch --publish --notes /path/to/notes.md
 ```
 
-Publication builds a fresh candidate, commits only the version metadata and README, pushes the current branch and waits for its GitHub build. It verifies a draft by downloading all three assets, fast-forwards `main`, publishes the latest stable release and checks the public downloads. It never force-pushes or overwrites an asset. If interrupted after the version commit, keep the same branch and use the printed `./release.py --publish --resume DIR` command. Check any reported tag, draft or branch mismatch before retrying. Keep private keys out of Git.
+Publication always builds and notarizes a fresh candidate, commits only the version metadata and README, pushes the current branch and waits for its GitHub build. It verifies a draft by downloading all three assets, fast-forwards `main`, publishes the latest stable release and checks the public downloads. It never force-pushes or overwrites an asset. If interrupted after the version commit, keep the same branch and use the printed `./release.py --publish --resume DIR` command. Resume rechecks the saved image and mounted app with the configured signing team. Check any reported tag, draft or branch mismatch before retrying. Keep private keys out of Git.
 
 ## License
 

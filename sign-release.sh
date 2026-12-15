@@ -3,11 +3,21 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export LC_ALL=C
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-name="AltTabZen-$version.dmg"
-cp "dist/dev/AltTabZen-$version-dev.dmg" "dist/$name"
-(cd dist && shasum -a 256 "$name" > "$name.sha256")
-
-(cd dist && shasum -a 256 -c "$name.sha256")
+asset="AltTabZen-$version.dmg"
+case "${1:-release}" in
+    release)
+        name="release/$asset"
+        ./notarize.sh verify-image "dist/$name"
+        ;;
+    dev)
+        name="$asset"
+        cp "dist/dev/AltTabZen-$version-dev.dmg" "dist/$asset"
+        (cd dist && shasum -a 256 "$asset" > "$asset.sha256")
+        ;;
+    *) echo "Usage: ./sign-release.sh [dev|release]" >&2; exit 2 ;;
+esac
+out="dist/$(dirname "$name")"
+(cd "$out" && shasum -a 256 -c "$asset.sha256")
 tools=$(dirname "$(find .build/artifacts -name generate_appcast -type f -print -quit)")
 account=$(plutil -extract CFBundleIdentifier raw Info.plist)
 expected=$(plutil -extract SUPublicEDKey raw Info.plist)
@@ -17,10 +27,10 @@ trap 'rm -rf "$stage"' EXIT
 cp "dist/$name" "$stage/"
 base="https://github.com/libreyn/alt-tab-zen/releases/download/v$version"
 "$tools/generate_appcast" --account "$account" --download-url-prefix "$base/" "$stage"
-grep -Fq "$base/$name" "$stage/appcast.xml"
+grep -Fq "$base/$asset" "$stage/appcast.xml"
 grep -Fq "<sparkle:bundleIdentifier>$account</sparkle:bundleIdentifier>" "$stage/appcast.xml"
 grep -q 'sparkle:edSignature=' "$stage/appcast.xml"
 signature=$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' "$stage/appcast.xml")
 "$tools/sign_update" --account "$account" --verify "$stage/appcast.xml"
-"$tools/sign_update" --account "$account" --verify "$stage/$name" "$signature"
-mv "$stage/appcast.xml" dist/appcast.xml
+"$tools/sign_update" --account "$account" --verify "$stage/$asset" "$signature"
+mv "$stage/appcast.xml" "$out/appcast.xml"
