@@ -30,9 +30,12 @@ app="$stage/image/AltTabZen.app"
 mkdir -p "$app/Contents/MacOS"
 for arch in arm64 x86_64; do
     swift build -c release --arch "$arch"
+    # Some toolchains share the products directory across architectures.
+    bin=$(swift build -c release --arch "$arch" --show-bin-path)
+    cp "$bin/AltTabZen" "$stage/AltTabZen-$arch"
 done
 exe="$app/Contents/MacOS/AltTabZen"
-lipo -create .build/{arm64,x86_64}-apple-macosx/release/AltTabZen -output "$exe"
+lipo -create "$stage/AltTabZen-arm64" "$stage/AltTabZen-x86_64" -output "$exe"
 lipo "$exe" -verify_arch arm64 x86_64
 strip -S "$exe"
 icons="$stage/AppIcon.iconset"
