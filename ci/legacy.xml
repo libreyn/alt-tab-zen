@@ -1,0 +1,19 @@
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>AltTabZen</title>
+        <sparkle:bundleIdentifier>io.github.chanjeon-dev.AltTabZen</sparkle:bundleIdentifier>
+        <item>
+            <title>0.5.1</title>
+            <pubDate>Tue, 15 Dec 2026 20:21:30 +0900</pubDate>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>0.5.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/libreyn/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg" length="1651784" type="application/octet-stream" sparkle:edSignature="kCcKzV3RKXUMAGfxCX1adjdPXfOVL6KsZV+gnFJZVrPFDxE6rqdfe0uPqLt3smjLvUJ2DCMJN/5k7IG68xEPBA=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: dKE0ogN2Qvo5g4Ols7C2i7HYn/OSb5Y4lWQj8etBACxg4DlXvAsdIeMsh7cQy9uCnUr9lwU2k2j8EMdfU657CQ==
+length: 1139
+-->
