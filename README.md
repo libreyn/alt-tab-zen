@@ -27,9 +27,9 @@ Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon an
 
 ### If macOS blocks the first launch
 
-This build is ad hoc signed and **has not been notarized by Apple**. macOS may say it cannot verify the developer or check the app for malicious software.
+Releases through v0.5.1 are ad hoc signed and **have not been notarized by Apple**. macOS may say it cannot verify the developer or check the app for malicious software.
 
-If you downloaded the DMG from this repository and trust it, try opening the installed app once. Then go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to AltTabZen. Confirm when prompted. If macOS reports malware or a damaged app, stop and do not override the warning. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
+For those older releases, if you downloaded the DMG from this repository and trust it, try opening the installed app once. Then go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to AltTabZen. Confirm when prompted. If macOS reports malware or a damaged app, stop and do not override the warning. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
 
 <details>
 <summary>Optional download integrity check</summary>
@@ -141,9 +141,9 @@ Keep the bundle ID and signing team consistent across releases. Compare `codesig
 
 Left-click opens app search. Right-click or Control-click opens the menu. Press ⌘, from the panel or choose **Settings…**. Each settings session starts on **Switcher** and ends with **System**. Press Escape to dismiss the panel without selecting anything.
 
-The app pins [ZenKit](https://github.com/thezensuite/zen-kit) in Swift Package Manager. Follow the [design conventions](https://github.com/thezensuite/zen-kit/blob/0.2.0/DESIGN.md) for shared controls and icon exports. Product behavior stays in this repository. See [ZenApp.json](ZenApp.json) and [the light and dark settings snapshots](Tests/References).
+The app pins [ZenKit](https://github.com/thezensuite/zen-kit) in Swift Package Manager. Follow the [design conventions](https://github.com/thezensuite/zen-kit/blob/ecd4b0d5fe8db76eda55b4eb88c61ca8e301ee9b/DESIGN.md) for shared controls and icon exports. Product behavior stays in this repository. See [ZenApp.json](ZenApp.json) and [the light and dark settings snapshots](Tests/References).
 
-Run `swift test` for the logic and offscreen UI tests. CI runs on Apple silicon and Intel for macOS 15 and 26, and on Apple silicon for macOS 27. Each host compares synthetic views against its reviewed [reference set](https://github.com/thezensuite/zen-kit/blob/0.2.0/DESIGN.md#compatibility), checks the deployment target of both slices of the universal app and verifies the disk image checksum. Test macOS 14 separately on a Mac or VM running Sonoma. Run `python3 -B Tests/verify_app.py` after resolving dependencies to check metadata, the icon master and tracked text. [Device E2E](Tests/E2E.md) is separate.
+Run `swift test` for the logic and offscreen UI tests. CI runs on Apple silicon and Intel for macOS 15 and 26, and on Apple silicon for macOS 27. Each host compares synthetic views against its reviewed [reference set](https://github.com/thezensuite/zen-kit/blob/ecd4b0d5fe8db76eda55b4eb88c61ca8e301ee9b/DESIGN.md#compatibility), checks the deployment target of both slices of the universal app and verifies the disk image checksum. Test macOS 14 separately on a Mac or VM running Sonoma. Run `python3 -B Tests/verify_app.py` after resolving dependencies to check metadata, the icon master and tracked text. [Device E2E](Tests/E2E.md) is separate.
 
 ### Bundle migration
 
@@ -153,7 +153,9 @@ Existing installations use the original signed feed and bundle ID. Quit the olde
 
 ### Release automation
 
-See the [release guide](ci/README.md) for signing credentials, a manual rehearsal, activation and recovery. After activation a protected main push can publish a patch following the build matrix, notarization, Sparkle verification and GitHub draft checks. A manual rehearsal never publishes. Use `./release.py patch` for a local development rehearsal. The older local publication path requires direct branch updates and is incompatible with protected main.
+A protected push to `main` runs the [release workflow](ci/README.md). It builds a patch from the latest public tag, signs and notarizes the app and disk image, verifies both update channels and checks the uploaded draft before publication. Use the manual signing rehearsal in the guide to exercise the same pipeline without publishing.
+
+For a local rehearsal, run `./release.py patch` on a clean feature branch with the existing Sparkle key. To submit a local candidate to Apple without publishing, set `SIGN_IDENTITY` to the full Developer ID Application identity and `NOTARY_PROFILE` to the name of a local notarytool Keychain profile, then run `./release.py patch --notarize`. The script verifies the stapled DMG before generating the checksum and Sparkle signatures. Keep local artifacts in `dist/releases/`. The legacy local publication command requires direct branch updates and is incompatible with protected main.
 
 ## License
 
