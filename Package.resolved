@@ -1,13 +1,12 @@
 {
-  "originHash" : "42e4ac5d1d0c49507f094084fefd19d7218774b1e380038fdeba591ddc3da98d",
+  "originHash" : "9d97c1776548beeb1b38d565d8606329a8630b0c4268be8659d038d3210bdb24",
   "pins" : [
     {
       "identity" : "zen-kit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thezensuite/zen-kit.git",
       "state" : {
-        "revision" : "7fe1902aa567b2e126f471b6fad7935f7373e26c",
-        "version" : "0.2.0"
+        "revision" : "ecd4b0d5fe8db76eda55b4eb88c61ca8e301ee9b"
       }
     }
   ],

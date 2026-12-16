@@ -1,3 +1,4 @@
+import ZenModule
 import ZenCompatibility
 import AppKit
 import Carbon.HIToolbox
@@ -6,25 +7,37 @@ import SwiftUI
 import ZenSystem
 import ZenUI
 
-private func hotKeyHandler(_: EventHandlerCallRef?, event: EventRef?, context: UnsafeMutableRawPointer?) -> OSStatus {
-    guard let context else { return OSStatus(eventNotHandledErr) }
-    guard let id = ZenShortcut.pressedID(event, signature: 0x41545A31) else {
-        return OSStatus(eventNotHandledErr)
-    }
-    Unmanaged<Controller>.fromOpaque(context).takeUnretainedValue().cycle(backwards: id == 2)
-    return noErr
-}
+@MainActor
+final class Controller: NSObject, ZenSession, NSWindowDelegate {
+    let environment: ZenModuleContext?
+    let services: ZenServices
+    let defaults: UserDefaults
+    private var refreshTimer: Timer?
+    private var handler: ZenHotKeyHandler?
+    private var active = false
+    private var standalone: Bool { environment?.standalone ?? true }
+    var smoke: Bool { standalone && CommandLine.arguments.contains("--smoke") }
 
-final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    @MainActor lazy var services = ZenServices()
+    init(context: ZenModuleContext) {
+        environment = context
+        services = context.services
+        defaults = context.defaults
+    }
+
+    init(preview: ZenServices) {
+        environment = nil
+        services = preview
+        defaults = .standard
+    }
+
     var settingsWindow: NSWindow?
     let deck = Deck()
     let panel = ZenPanel()
     let inventory = Inventory()
     let commandTab = CommandTab()
     var useCommandTab: Bool {
-        get { UserDefaults.standard.object(forKey: "useCommandTab") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "useCommandTab") }
+        get { defaults.object(forKey: "useCommandTab") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "useCommandTab") }
     }
     var shortcutsPaused = false
     private var fullscreenPID: pid_t?
@@ -35,8 +48,8 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var pendingSelection: (pid: pid_t?, currentOnly: Bool, backwards: Bool)?
     private var context: ScanContext {
         ScanContext(trusted: ZenPermissions.live.isTrusted,
-                    locate: UserDefaults.standard.bool(forKey: "currentScreen"),
-                    visibleOnly: UserDefaults.standard.bool(forKey: "visibleSpacesOnly"))
+                    locate: defaults.bool(forKey: "currentScreen"),
+                    visibleOnly: defaults.bool(forKey: "visibleSpacesOnly"))
     }
     var scanning = false
     var release: Timer?
@@ -44,18 +57,19 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var keys = [ZenShortcut]()
     var monitor: Any?
     var lastScan = Date.distantPast
-    let smoke = CommandLine.arguments.contains("--smoke")
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        if !smoke { services.start() }
+    func start() {
+        active = true
         panel.acceptsMouseMovedEvents = true
         panel.delegate = self
         deck.choose = { [weak self] in self?.finish($0) }
         deck.permissions = { [weak self] in self?.permissions() }
         deck.settings = { [weak self] in self?.openSettings() }
-        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        ZenStatusMenu.configure(status, product: "AltTabZen", fallback: "macwindow.on.rectangle",
-                                target: self, action: #selector(statusClick))
+        if standalone {
+            status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+            ZenStatusMenu.configure(status, product: "AltTabZen", fallback: "macwindow.on.rectangle",
+                                    target: self, action: #selector(statusClick))
+        }
         commandTab.cycle = { [weak self] backwards in
             self?.cycle(backwards: backwards, modifier: .command)
         }
@@ -87,12 +101,14 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return nil
         }
         refresh()
-        Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.refresh() }
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(changed),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(changed),
             name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
-        offerSetup()
+        if standalone { offerSetup() }
         if smoke {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 self.cycle(backwards: false)
@@ -146,6 +162,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func refresh() {
+        guard active else { return }
         if panel.isVisible && deck.trusted != ZenPermissions.live.isTrusted {
             dismiss()
             snapshot.removeAll()
@@ -157,24 +174,26 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let trusted = scan.trusted
         updateShortcuts(front: front, trusted: trusted)
         guard !scanning else { return }
-        let apps = NSWorkspace.shared.runningApplications.filter {
-            $0.activationPolicy == .regular && !$0.isTerminated && $0 != .current
-        }
+        let frontPID = front?.processIdentifier
         let full = Date().timeIntervalSince(lastScan) >= 1.5 || snapshotContext?.supports(scan) != true
         if full { lastScan = Date() }
         scanning = true
+        let inventory = self.inventory
         queue.async { [self] in
-            let focusChanged = front.map { inventory.observe($0, trusted: trusted) } ?? false
-            let fullscreen = front != nil && inventory.focusedFullscreen
+            let focusChanged = frontPID.map { inventory.observe($0, trusted: trusted) } ?? false
+            let fullscreen = frontPID != nil && inventory.focusedFullscreen
             DispatchQueue.main.async {
-                if self.context.trusted == trusted, front?.processIdentifier == NSWorkspace.shared.frontmostApplication?.processIdentifier {
-                    self.fullscreenPID = fullscreen ? front?.processIdentifier : nil
-                    self.updateShortcuts(front: front, trusted: trusted)
+                guard self.active else { return }
+                let current = NSWorkspace.shared.frontmostApplication
+                if self.context.trusted == trusted, frontPID == current?.processIdentifier {
+                    self.fullscreenPID = fullscreen ? frontPID : nil
+                    self.updateShortcuts(front: current, trusted: trusted)
                 }
             }
             let list = (full || focusChanged)
-                ? inventory.scan(apps, trusted: trusted, locate: scan.locate, visibleOnly: scan.visibleOnly) : nil
+                ? inventory.scan(trusted: trusted, locate: scan.locate, visibleOnly: scan.visibleOnly) : nil
             DispatchQueue.main.async {
+                guard self.active else { return }
                 self.scanning = false
                 guard scan.supports(self.context) else {
                     self.lastScan = .distantPast
@@ -201,14 +220,45 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    func stop() async {
+        active = false
+        refreshTimer?.invalidate()
+        refreshTimer = nil
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        handler = nil
+        keys.removeAll()
+        commandTab.update(enabled: false)
+        commandTab.cycle = { _ in }
+        dismiss()
+        panel.delegate = nil
+        settingsWindow?.close()
+        settingsWindow = nil
+        if let status { NSStatusBar.system.removeStatusItem(status) }
+        status = nil
+        // Drain the scan before allowing another activation. Late callbacks also check active.
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume() }
+        }
+    }
+
+    func presentFeature() { search() }
+
+    func settingsView() -> AnyView {
+        let view = SwitcherSettings(owner: self, services: services)
+        return environment?.settings(view) ?? AnyView(view)
+    }
+
     func registerKeys() {
-        var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        guard InstallEventHandler(GetApplicationEventTarget(), hotKeyHandler, 1, &type,
-            Unmanaged.passUnretained(self).toOpaque(), nil) == noErr else { return }
+        handler = ZenHotKeyHandler(signature: 0x41545A31) { [weak self] id in
+            self?.cycle(backwards: id == 2)
+        }
         bindKeys()
     }
 
     private func bindKeys() {
+        guard handler != nil else { return }
         for id: UInt32 in [1, 2] {
             let mods = UInt32(controlKey | optionKey) | (id == 2 ? UInt32(shiftKey) : 0)
             if let key = ZenShortcut(keyCode: kVK_Tab, modifiers: mods, signature: 0x41545A31, id: id) {
@@ -270,7 +320,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         deck.filters = preferences
-        if UserDefaults.standard.bool(forKey: "currentScreen") {
+        if defaults.bool(forKey: "currentScreen") {
             deck.filters.screen = screen?.accessibilityFrame
         }
         if currentOnly { deck.filters.groupApps = false }
@@ -287,7 +337,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if held {
             release = Timer.scheduledTimer(withTimeInterval: 0.025, repeats: true) { [weak self] _ in
                 guard let self, !NSEvent.modifierFlags.contains(modifier) else { return }
-                self.finish(self.deck.selected)
+                MainActor.assumeIsolated { self.finish(self.deck.selected) }
             }
         }
     }
@@ -346,18 +396,3 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         target?.focus()
     }
 }
-
-if Bundle.main.bundleIdentifier == BundleMigration.current, !CommandLine.arguments.contains("--smoke") {
-    // Do not start two sets of hotkeys or two writers during a manual upgrade.
-    if NSRunningApplication.runningApplications(withBundleIdentifier: BundleMigration.previous)
-        .contains(where: { !$0.isTerminated }) {
-        NSLog("Quit the earlier version of AltTabZen before opening this version.")
-        exit(1)
-    }
-    BundleMigration.run()
-}
-let app = NSApplication.shared
-let controller = Controller()
-app.setActivationPolicy(.accessory)
-app.delegate = controller
-app.run()
