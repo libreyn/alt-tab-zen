@@ -33,8 +33,12 @@ public struct StripLayout {
     }
 
     public func visible(count: Int, selected: Int) -> Range<Int> {
-        let start = max(0, min(count - slots, selected - slots / 2))
-        return start..<min(count, start + slots)
+        Selection.visible(count: count, selected: selected, slots: slots)
+    }
+
+    public func centered(in screen: CGRect) -> CGRect {
+        CGRect(x: floor(screen.midX - size.width / 2), y: floor(screen.midY - size.height / 2),
+               width: size.width, height: size.height)
     }
 
     // AppKit window coordinates start at the lower left. The search field sits above the strip.

@@ -63,6 +63,11 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         panel.acceptsMouseMovedEvents = true
         panel.delegate = self
         deck.choose = { [weak self] in self?.finish($0) }
+        deck.resize = { [weak self] frame in
+            guard let self, self.panel.isVisible, self.deck.held else { return }
+            self.panel.setFrame(frame, display: false)
+            self.panel.invalidateShadow()
+        }
         deck.permissions = { [weak self] in self?.permissions() }
         deck.settings = { [weak self] in self?.openSettings() }
         if standalone {
@@ -86,15 +91,19 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             case 36, 76: self.finish(self.deck.selected)
             case 123 where self.deck.held: self.deck.move(-1)
             case 124 where self.deck.held: self.deck.move(1)
-            case 125: self.deck.move(1)
-            case 126: self.deck.move(-1)
+            case 125, 126:
+                guard !self.deck.trusted || ZenPermissions.live.isTrusted else {
+                    self.refresh()
+                    return nil
+                }
+                self.deck.moveVertical(event.keyCode == 125 ? 1 : -1)
             case 48: self.deck.move(event.modifierFlags.contains(.shift) ? -1 : 1)
             case 49 where self.deck.held && !self.deck.commandHeld: self.stopHolding()
             case 44 where self.deck.held: self.stopHolding()
             case 46 where event.modifierFlags.contains(.command):
                 let item = self.deck.selected
                 self.dismiss()
-                item?.toggleMinimize()
+                if ZenPermissions.live.isTrusted { item?.toggleMinimize() }
                 self.lastScan = .distantPast
             default: return self.deck.held ? nil : event
             }
@@ -331,7 +340,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         let rows = deck.results
         deck.select(held ? Selection.start(active: rows.firstIndex { $0.pid == pid },
                                              backwards: backwards, count: rows.count) : 0)
-        displayFrame = screen?.visibleFrame ?? .zero
+        deck.displayFrame = screen?.visibleFrame ?? .zero
         installPalette()
         panel.makeKeyAndOrderFront(nil)
         if held {
@@ -342,17 +351,13 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         }
     }
 
-    private var displayFrame = NSRect.zero
-
     private func installPalette() {
+        let displayFrame = deck.displayFrame
         let layout = StripLayout(count: deck.results.count, screenWidth: displayFrame.width, searching: !deck.held, iconSize: iconSize)
         deck.layout = layout
         let host = NSHostingView(rootView: Palette(deck: deck, layout: layout))
         host.sizingOptions = []
-        let frame = NSRect(x: floor(displayFrame.midX - layout.size.width / 2),
-                           y: floor(displayFrame.midY - layout.size.height / 2),
-                           width: layout.size.width, height: layout.size.height)
-        panel.setFrame(frame, display: false)
+        panel.setFrame(layout.centered(in: displayFrame), display: false)
         panel.contentView = host
         panel.invalidateShadow()
     }
@@ -361,6 +366,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         release?.invalidate()
         release = nil
         deck.held = false
+        deck.collapse()
         installPalette()
     }
     func dismiss() {
@@ -369,6 +375,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         release = nil
         panel.orderOut(nil)
         panel.contentView = nil
+        deck.collapse()
         deck.entries = []
         deck.query = ""
     }
@@ -376,7 +383,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         if panel.isVisible { dismiss() }
     }
     func finish(_ entry: Entry?) {
-        let filters = deck.filters
+        let filters = deck.commitFilters
         let query = deck.query
         let entries = deck.entries
         let trusted = deck.trusted && ZenPermissions.live.isTrusted

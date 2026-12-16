@@ -3,27 +3,55 @@ import UniformTypeIdentifiers
 import SwiftUI
 import DeckCore
 
+struct WindowList {
+    let rows: [Entry]
+    let layout: WindowListLayout
+    var index = 0
+    var anchor = 0
+}
+
 final class Deck: ObservableObject {
     @Published var entries = [Entry]()
-    @Published var index = 0
+    @Published private(set) var index = 0
     @Published var query = "" { didSet { if oldValue != query { select(0) } } }
+    @Published private(set) var windowList: WindowList?
     private(set) var anchor = 0
     private var pointer = NSPoint.zero
+    private let mouseLocation: () -> NSPoint
     var layout: StripLayout?
+    var displayFrame = CGRect.zero
+    var resize: (CGRect) -> Void = { _ in }
+
+    init(mouseLocation: @escaping () -> NSPoint = { NSEvent.mouseLocation }) {
+        self.mouseLocation = mouseLocation
+    }
 
     // Only keyboard movement scrolls the strip. Hovering must keep the target under the pointer.
     func select(_ target: Int) {
-        pointer = NSEvent.mouseLocation
+        pointer = mouseLocation()
         anchor = target
         index = target
+        collapse()
     }
 
     func hover(at point: NSPoint) {
-        guard let layout, NSEvent.mouseLocation != pointer else { return }
-        pointer = NSEvent.mouseLocation
+        let position = mouseLocation()
+        guard let layout, position != pointer else { return }
+        pointer = position
+        var stripPoint = point
+        if let list = windowList {
+            let range = list.layout.visible(count: list.rows.count, anchor: list.anchor)
+            if let row = list.layout.hitTest(point, visible: range) {
+                if row != list.index { windowList?.index = row }
+                return
+            }
+            stripPoint.x -= list.layout.stripOrigin.x
+            stripPoint.y -= list.layout.stripOrigin.y
+        }
         let visible = layout.visible(count: results.count, selected: anchor)
-        if let target = layout.hitTest(point, visible: visible), target != index {
+        if let target = layout.hitTest(stripPoint, visible: visible), target != index {
             index = target
+            collapse()
         }
     }
     @Published var held = false
@@ -37,10 +65,60 @@ final class Deck: ObservableObject {
     var results: [Entry] {
         filters.results(entries, query: query, trusted: trusted)
     }
-    var selected: Entry? {
+    private var selectedApp: Entry? {
         let rows = results
         return rows.indices.contains(index) ? rows[index] : nil
     }
+    var selected: Entry? {
+        if let list = windowList { return list.rows[list.index] }
+        return selectedApp
+    }
+
+    var commitFilters: Filters {
+        var effective = filters
+        // Choosing a row, including the first row, pins an individual window.
+        if windowList != nil { effective.groupApps = false }
+        return effective
+    }
+
+    private var canExpand: Bool { held && commandHeld && trusted && filters.groupApps }
+
+    func eligibleWindows(for app: Entry) -> [Entry] {
+        guard canExpand, app.hasWindow else { return [] }
+        var individual = filters
+        individual.groupApps = false
+        let siblings = entries.filter { $0.pid == app.pid && $0.hasWindow }
+        return individual.results(siblings, query: query, trusted: trusted)
+    }
+
+    func moveVertical(_ step: Int) {
+        if var list = windowList {
+            pointer = mouseLocation()
+            list.index = Selection.move(list.index, by: step, count: list.rows.count)
+            list.anchor = list.index
+            windowList = list
+        } else if step > 0 && canExpand {
+            let apps = results
+            guard let layout, apps.indices.contains(index) else { return }
+            let rows = eligibleWindows(for: apps[index])
+            guard rows.count > 1 else { return }
+            let bounds = WindowListLayout(strip: layout, screen: displayFrame,
+                                          visible: layout.visible(count: apps.count, selected: anchor),
+                                          selected: index, count: rows.count)
+            pointer = mouseLocation()
+            windowList = WindowList(rows: rows, layout: bounds)
+            resize(bounds.panelFrame)
+        } else {
+            move(step)
+        }
+    }
+
+    func collapse() {
+        guard windowList != nil else { return }
+        windowList = nil
+        if let layout { resize(layout.centered(in: displayFrame)) }
+    }
+
     func move(_ step: Int) { select(Selection.move(index, by: step, count: results.count)) }
 }
 
@@ -59,7 +137,10 @@ struct Palette: View {
         let selected = deck.index == index
         let side = layout.tile
         let shape = RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)
-        return Button { deck.choose(entry) } label: {
+        return Button {
+            deck.collapse()
+            deck.choose(entry)
+        } label: {
             Image(nsImage: entry.app.icon ?? NSWorkspace.shared.icon(for: .applicationBundle))
                 .resizable().interpolation(.high).scaledToFit()
                 .frame(width: side * 0.91, height: side * 0.91)
@@ -81,9 +162,23 @@ struct Palette: View {
     }
 
     var body: some View {
+        if let list = deck.windowList {
+            let bounds = list.layout
+            ZStack(alignment: .bottomLeading) {
+                strip.padding(.leading, bounds.stripOrigin.x).padding(.bottom, bounds.stripOrigin.y)
+                WindowRows(list: list, choose: deck.choose)
+                    .padding(.leading, bounds.listFrame.minX)
+            }
+            .frame(width: bounds.panelFrame.width, height: bounds.panelFrame.height, alignment: .bottomLeading)
+        } else {
+            strip
+        }
+    }
+
+    private var strip: some View {
         let rows = deck.results
         let visible = layout.visible(count: rows.count, selected: deck.anchor)
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             if !deck.held {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -113,10 +208,20 @@ struct Palette: View {
                 .overlay(alignment: .trailing) {
                     if visible.upperBound < rows.count { Image(systemName: "chevron.right").padding(.trailing, 4) }
                 }
-                Text(rows.indices.contains(deck.index) ? label(rows[deck.index]) : "")
-                    .font(.system(size: 16, weight: .medium))
-                    .lineLimit(1).truncationMode(.middle).padding(.horizontal, 16)
-                    .frame(height: layout.captionHeight).offset(y: -2)
+                HStack(spacing: 8) {
+                    if rows.indices.contains(deck.index) {
+                        let app = rows[deck.index]
+                        Text(label(app))
+                            .font(.system(size: 16, weight: .medium))
+                            .lineLimit(1).truncationMode(.middle)
+                        let count = deck.windowList?.rows.count ?? deck.eligibleWindows(for: app).count
+                        if count > 1 {
+                            WindowCount(count: count, selection: deck.windowList?.index)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .frame(height: layout.captionHeight).offset(y: -2)
             }
         }
         .frame(width: layout.size.width, height: layout.size.height)

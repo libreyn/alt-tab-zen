@@ -64,6 +64,7 @@ Left-click the status icon and confirm app search opens. Press Escape without se
 | ATZ-006 | Full | Exclusions and title rules also affect search | [Filters](CoreTests/FilterTests.swift) |
 | ATZ-007 | Full | Current app window selection and the alternate shortcut | [Selection](CoreTests/SelectionTests.swift) |
 | ATZ-008 | Full | Settings preview and display filtering | [Strip layout](CoreTests/StripTests.swift) |
+| ATZ-009 | Smoke | Expand an app and switch to an individual window | [Window list](SettingsTests/WindowListTests.swift), [Layout](CoreTests/WindowListLayoutTests.swift) |
 
 ## 4. Run the cases
 
@@ -108,6 +109,13 @@ Activate ZenTarget, then open **Current App Windows**. Both target windows must 
 ### ATZ-008 · Preview size and constrain the display
 
 Open **Settings** and confirm it starts on **Switcher**. Compare **Small** and **Large** in both the preview and a freshly opened strip. Restore the original size. With two displays, enable **Only on display under pointer** and put both ZenTarget window centers on the second display. Open the switcher with the pointer on each display. ZenTarget must appear only on the second. Restore the filter and window positions. With one display report the size result separately and mark the display check BLOCKED.
+
+### ATZ-009 · Expand a grouped app
+
+1. Focus ZenTarget’s **Window check 1**, wait two seconds, then focus ZenStart and wait two seconds. Hold Command and press Tab. With ZenTarget selected, verify one icon and a down arrow with a count of two. Keep Command held until each check finishes.
+2. Press Down. Both fixture titles should appear below the strip with window 1 selected. Press Up to wrap to window 2, then Down to wrap back. Press Down again. Verify that window 2 is selected while ZenStart retains focus. Release Command and verify window 2 becomes main within two seconds.
+3. Return to ZenStart and reopen the ZenTarget list. Press Shift-Tab. Verify the list closes and ZenStart is selected. Down must keep its single window selected without a badge or list. Tab back to ZenTarget, press Down and then Escape. Release Command and verify the whole panel closed without moving focus.
+4. With minimized windows excluded, minimize window 1 before opening the switcher. Verify Down on ZenTarget leaves window 2 selected with no badge. Restore both windows and reopen the list from ZenStart. Minimize the selected fixture window through its Accessibility attribute while Command is held. Release Command. Verify ZenStart retains focus and the selected window stays minimized. Restore both fixtures. ATZ-002 checks the separate grouped fallback.
 
 ## 5. Clean up
 
