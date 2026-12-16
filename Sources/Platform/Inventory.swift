@@ -76,9 +76,8 @@ final class Inventory {
     private var history: [AXUIElement] = []
     private var recentApps: [pid_t] = []
 
-    func observe(_ app: NSRunningApplication, trusted: Bool) -> Bool {
+    func observe(_ pid: pid_t, trusted: Bool) -> Bool {
         focusedFullscreen = false
-        let pid = app.processIdentifier
         let changed = recentApps.first != pid
         if changed {
             recentApps.removeAll { $0 == pid }
@@ -101,7 +100,11 @@ final class Inventory {
         return true
     }
 
-    func scan(_ apps: [NSRunningApplication], trusted: Bool, locate: Bool, visibleOnly: Bool) -> [Entry] {
+    func scan(trusted: Bool, locate: Bool, visibleOnly: Bool) -> [Entry] {
+        // Obtain the live objects on the scan queue only when a scan is needed.
+        let apps = NSWorkspace.shared.runningApplications.filter {
+            $0.activationPolicy == .regular && !$0.isTerminated && $0 != .current
+        }
         let visible = trusted && visibleOnly ? VisibleWindows() : nil
         var rows: [Entry] = []
         for app in apps {

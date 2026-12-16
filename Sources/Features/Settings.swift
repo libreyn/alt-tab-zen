@@ -7,9 +7,10 @@ import ZenUI
 extension Controller {
     @MainActor @objc func openSettings() {
         dismiss()
+        if let request = environment?.requestSettings { request(); return }
         settingsWindow?.close()
         let window = ZenSettingsWindow.make(product: "AltTabZen") {
-            SwitcherSettings(owner: self, services: services)
+            settingsView()
         }
         settingsWindow = window
         ZenSettingsWindow.show(window)
@@ -18,7 +19,7 @@ extension Controller {
 
 @MainActor
 struct SwitcherSettings: View {
-    unowned let owner: Controller
+    let owner: Controller
     @ObservedObject var services: ZenServices
     var initial: ZenSection = .primary
     @AppStorage("useCommandTab") private var commandTab = true

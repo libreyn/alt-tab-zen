@@ -1,5 +1,5 @@
 import XCTest
-@testable import AltTabZen
+@testable import AltTabModule
 
 final class BundleMigrationTests: XCTestCase {
     func testImportIsScopedAndDoesNotUndoUserChanges() throws {

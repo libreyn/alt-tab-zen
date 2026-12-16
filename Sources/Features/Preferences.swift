@@ -3,17 +3,17 @@ import DeckCore
 
 extension Controller {
     var iconSize: IconSize {
-        IconSize(rawValue: UserDefaults.standard.string(forKey: "iconSize") ?? "") ?? .automatic
+        IconSize(rawValue: defaults.string(forKey: "iconSize") ?? "") ?? .automatic
     }
 
     var appRules: [String: AppRule] {
         get {
-            guard let data = UserDefaults.standard.data(forKey: "appRules") else { return [:] }
+            guard let data = defaults.data(forKey: "appRules") else { return [:] }
             return (try? JSONDecoder().decode([String: AppRule].self, from: data)) ?? [:]
         }
         set {
             if let data = try? JSONEncoder().encode(newValue) {
-                UserDefaults.standard.set(data, forKey: "appRules")
+                defaults.set(data, forKey: "appRules")
                 changed()
             }
         }
