@@ -12,6 +12,8 @@ permissions:
   contents: read
 jobs:
   verify:
+    # Match the required checks on main even when the matrix includes CPU architecture.
+    name: verify (${{ matrix.runner }}, ${{ matrix.major }})
     strategy:
       fail-fast: false
       matrix:
