@@ -13,6 +13,10 @@ AltTabZen shows one icon per app by default. If two of your three browser window
 
 ## Installation
 
+[Latest release and downloads](https://github.com/thezensuite/alt-tab-zen/releases/latest)
+
+**Previous bundle ID**
+
 **[Download AltTabZen 0.5.1 for macOS](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/thezensuite/alt-tab-zen/releases) · [SHA-256](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
 
 Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon and Intel Macs. You don’t need Xcode to install it.
@@ -145,25 +149,11 @@ Run `swift test` for the logic and offscreen UI tests. CI runs on macOS 15, 26 a
 
 This source uses `com.thezensuite.AltTabZen`. Quit the previous app before testing a replacement. The first launch imports missing preferences once and leaves the original domain intact. Check Accessibility and launch at login again in System Settings. macOS may require fresh approval.
 
-The signed appcast for the last public release identifies the previous bundle. Its automatic updates cannot deliver this bundle directly. Keep the existing key in Keychain. Only its account name goes in `ZenApp.json` as `sparkleSigningAccount`. A rehearsal can sign a candidate for the new ID. Publication checks the previous tag and stops on an identity change until a separate upgrade path preserves the signed feed for older installations.
+Existing installations use the original signed feed and bundle ID. Quit the older app and install the first notarized release with the new ID manually. The CI release keeps the original appcast.xml and signs a separate appcast-v2.xml for subsequent updates. Keep the existing product key and account in ZenApp.json.
 
 ### Release automation
 
-Use an Apple silicon Mac with Xcode, Python 3.9+, Git and the matching Sparkle key in the login Keychain. Start from a clean feature branch containing the latest `origin/main`. This workflow produces the current ad hoc build without Apple notarization.
-
-```sh
-./release.py patch
-```
-
-The default command rehearses the release in a temporary copy of tracked files. It bumps the marketing version and build number, updates download links, runs the release tool tests and both Swift test configurations, builds the DMG, signs the update and checks the mounted app, architecture, checksum and feed. Look in the printed folder under `dist/releases/`. This mode leaves the checkout, GitHub and installed app unchanged.
-
-For a public release, authenticate GitHub CLI with push and release access, check your Git author and prepare English Markdown notes outside the checkout. Run **one** command with the intended version. Use `patch`, `minor`, `major` or a higher stable `X.Y.Z`.
-
-```sh
-./release.py patch --publish --notes /path/to/notes.md
-```
-
-Publication builds a fresh candidate, commits only the version metadata and README, pushes the current branch and waits for its GitHub build. It verifies a draft by downloading all three assets, fast-forwards `main`, publishes the latest stable release and checks the public downloads. It never force-pushes or overwrites an asset. If interrupted after the version commit, keep the same branch and use the printed `./release.py --publish --resume DIR` command. Check any reported tag, draft or branch mismatch before retrying. Keep private keys out of Git.
+See the [release guide](ci/README.md) for signing credentials, a manual rehearsal, activation and recovery. After activation a protected main push can publish a patch following the build matrix, notarization, Sparkle verification and GitHub draft checks. A manual rehearsal never publishes. Use `./release.py patch` for a local development rehearsal. The older local publication path requires direct branch updates and is incompatible with protected main.
 
 ## License
 
