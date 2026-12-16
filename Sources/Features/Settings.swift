@@ -50,12 +50,12 @@ struct SwitcherSettings: View {
 
     @ViewBuilder private var switcher: some View {
         Section("Preview") {
-            let layout = StripLayout(count: 5, screenWidth: NSScreen.main?.frame.width ?? 1280,
+            let layout = StripLayout(count: Self.previewIcons.count, screenWidth: NSScreen.main?.frame.width ?? 1280,
                                      searching: false, iconSize: IconSize(rawValue: size) ?? .automatic)
             HStack(spacing: 6) {
                 ForEach(Self.previewIcons.indices, id: \.self) { index in
                     let side = layout.tile * 0.45
-                    Image(nsImage: Self.previewIcons[index]).resizable().interpolation(.high)
+                    Self.previewIcons[index].resizable().interpolation(.high)
                         .frame(width: side, height: side).padding(6)
                         .background(index == 2 ? Color.primary.opacity(0.14) : .clear,
                                     in: RoundedRectangle(cornerRadius: 12))
@@ -85,8 +85,26 @@ struct SwitcherSettings: View {
         }
     }
 
-    private static let previewIcons = ["Messages", "Notes", "Mail", "Music", "Photos"].map {
-        NSWorkspace.shared.icon(forFile: "/System/Applications/" + $0 + ".app")
+    // A synchronous IconServices lookup can block the UI on Intel macOS 26 VMs.
+    // These fixed examples only need the icons bundled with the system apps.
+    private static let previewIcons: [Image] = [
+        ("Messages", "message.fill"), ("Notes", "note.text"), ("Mail", "envelope.fill"),
+        ("Music", "music.note"), ("Photos", "photo.fill")
+    ].map { name, symbol in
+        let url = URL(fileURLWithPath: "/System/Applications/\(name).app")
+        return previewIcon(in: url, fallback: symbol)
+    }
+
+    static func previewIcon(in app: URL, fallback symbol: String) -> Image {
+        guard let bundle = Bundle(url: app),
+              let file = bundle.object(forInfoDictionaryKey: "CFBundleIconFile") as? String,
+              !file.isEmpty else { return Image(systemName: symbol) }
+        let ext = file.lowercased().hasSuffix(".icns") ? nil : "icns"
+        guard let url = bundle.url(forResource: file, withExtension: ext),
+              let image = NSImage(contentsOf: url), image.isValid else {
+            return Image(systemName: symbol)
+        }
+        return Image(nsImage: image)
     }
 
     @ViewBuilder var windowFilters: some View {
