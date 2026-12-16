@@ -15,13 +15,19 @@ AltTabZen shows one icon per app by default. If two of your three browser window
 
 [Latest release and downloads](https://github.com/thezensuite/alt-tab-zen/releases/latest)
 
-**Previous bundle ID**
+**Upgrading from v0.5.1 or earlier?** Quit AltTabZen and install the latest notarized DMG manually once. The new bundle ID uses a separate signed update feed. Check Accessibility and login settings after launch.
+
+<details>
+<summary>Last release with the previous bundle ID</summary>
+
 
 **[Download AltTabZen 0.5.1 for macOS](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/thezensuite/alt-tab-zen/releases) · [SHA-256](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
 
+</details>
+
 Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon and Intel Macs. You don’t need Xcode to install it.
 
-1. Download **AltTabZen-0.5.1.dmg**. On GitHub Releases, choose the DMG under **Assets**. The source archives contain code only.
+1. Download the DMG under **Assets** on the latest release page. The source archives contain code only.
 2. Open the DMG, drag **AltTabZen** onto **Applications**, then eject the disk image.
 3. Open **AltTabZen** from Applications. Look for the three-bar icon in the menu bar.
 
@@ -34,11 +40,11 @@ For those older releases, if you downloaded the DMG from this repository and tru
 <details>
 <summary>Optional download integrity check</summary>
 
-Download both the DMG and the matching <code>.sha256</code> file to Downloads. Run these commands in Terminal and check for <code>AltTabZen-0.5.1.dmg: OK</code>.
+Download both the DMG and the matching <code>.sha256</code> file to Downloads. Run the following command in Terminal, replacing <code>VERSION</code> with the version you downloaded. Check that the result ends in <code>OK</code>.
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c AltTabZen-0.5.1.dmg.sha256
+shasum -a 256 -c AltTabZen-VERSION.dmg.sha256
 ```
 
 </details>
@@ -55,7 +61,7 @@ To use the system switcher again, uncheck **Settings → Switcher → Use AltTab
 
 For versions before 0.3.0, quit AltTabZen, download the latest DMG, and replace the app in Applications. Launch the new copy. If ⌘Tab still opens the system switcher, remove the previous entry in **Accessibility** with **−**, then use **+** to add the installed copy again. Ad hoc signatures can change with each build.
 
-Starting with 0.3.0, Sparkle checks GitHub Releases daily and downloads signed updates for installation on quit. Open **Settings → System** to disable **Auto Update** or use **Check Now**. Both the feed and disk image must pass signature verification.
+After the one-time manual upgrade, Sparkle checks GitHub Releases daily and downloads signed updates for installation on quit. Open **Settings → System** to disable **Auto Update** or use **Check Now**. Both the feed and disk image must pass signature verification.
 
 ## Controls
 
