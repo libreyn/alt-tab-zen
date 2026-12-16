@@ -14,6 +14,7 @@ jobs:
           - { runner: macos-26-intel, major: 26, arch: x86_64 }
           - { runner: xcode-27, major: 27, arch: arm64 }
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     steps:
       - name: Verify host OS and report toolchain
         run: |
@@ -43,7 +44,9 @@ jobs:
       - name: Test release automation without publishing
         run: python3 -B Tests/test_release.py
       - run: swift test
+        timeout-minutes: 8
       - run: swift test -c release
+        timeout-minutes: 8
       - name: Verify the universal app and development image
         run: |
           ./build.sh dev

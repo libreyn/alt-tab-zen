@@ -23,6 +23,26 @@ final class SettingsTests: XCTestCase {
     }
 
     @MainActor
+    func testPreviewUsesSymbolIfAppOrIconIsUnavailable() throws {
+        let app = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".app")
+        defer { try? FileManager.default.removeItem(at: app) }
+        let symbol = "photo.fill"
+        let fallback = Image(systemName: symbol)
+        XCTAssertEqual(SwitcherSettings.previewIcon(in: app, fallback: symbol), fallback)
+
+        let contents = app.appendingPathComponent("Contents")
+        let resources = contents.appendingPathComponent("Resources")
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        let info = ["CFBundleIconFile": "Test.icns", "CFBundleIdentifier": "test.preview"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+        XCTAssertNotNil(Bundle(url: app))
+        XCTAssertEqual(SwitcherSettings.previewIcon(in: app, fallback: symbol), fallback)
+        try Data("Invalid icon".utf8).write(to: resources.appendingPathComponent("Test.icns"))
+        XCTAssertEqual(SwitcherSettings.previewIcon(in: app, fallback: symbol), fallback)
+    }
+
+    @MainActor
     func testSettingsInBothAppearances() throws {
         _ = NSApplication.shared
         let directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
