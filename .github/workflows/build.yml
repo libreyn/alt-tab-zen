@@ -8,14 +8,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-15, major: 15 }
-          - { runner: macos-26, major: 26 }
-          - { runner: xcode-27, major: 27 }
+          - { runner: macos-15, major: 15, arch: arm64 }
+          - { runner: macos-15-intel, major: 15, arch: x86_64 }
+          - { runner: macos-26, major: 26, arch: arm64 }
+          - { runner: macos-26-intel, major: 26, arch: x86_64 }
+          - { runner: xcode-27, major: 27, arch: arm64 }
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Verify host OS and report toolchain
         run: |
           sw_vers
+          uname -m
+          test "$(uname -m)" = "${{ matrix.arch }}"
           swift --version
           test "$(sw_vers -productVersion | cut -d. -f1)" = "${{ matrix.major }}"
           echo "ZEN_SNAPSHOT_OUTPUT=$RUNNER_TEMP/ZenSnapshots" >> "$GITHUB_ENV"
@@ -40,7 +44,17 @@ jobs:
         run: python3 -B Tests/test_release.py
       - run: swift test
       - run: swift test -c release
-      - run: ./build.sh dev
+      - name: Verify the universal app and development image
+        run: |
+          ./build.sh dev
+          app=dist/dev/AltTabZen.app/Contents
+          minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Info.plist")
+          for arch in arm64 x86_64; do
+            target=$(xcrun vtool -arch "$arch" -show-build "$app/MacOS/AltTabZen" | awk '$1 == "minos" { print $2 }')
+            echo "$arch deployment target $target"
+            test "$target" = "$minimum"
+          done
+          (cd dist/dev && LC_ALL=C shasum -a 256 -c *.dmg.sha256)
       - uses: actions/upload-artifact@v6
         with:
           name: AltTabZen-universal-development-only-${{ matrix.runner }}
