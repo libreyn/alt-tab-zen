@@ -1,6 +1,11 @@
 import Foundation
 
 public enum Selection {
+    static func visible(count: Int, selected: Int, slots: Int) -> Range<Int> {
+        let start = max(0, min(count - slots, selected - slots / 2))
+        return start..<min(count, start + slots)
+    }
+
     public static func move(_ index: Int, by step: Int, count: Int) -> Int {
         guard count > 0 else { return 0 }
         return ((index + step) % count + count) % count

@@ -67,17 +67,22 @@ After the one-time manual upgrade, Sparkle checks GitHub Releases daily and down
 
 Left-click the menu bar icon to open Search All Apps. Right-click for quick actions, settings and quit.
 
+With **One icon per app** enabled, hold ⌘ and press Tab to select an app. A **↓ 3** badge means three windows match your filters. Press ↓ to open the list with the most recent match selected. Use ↑ or ↓ to choose a window, then release ⌘ to switch. With only one match, the badge stays hidden and ↓ leaves the selection in place.
+
 | Input | Action |
 |---|---|
-| Command + Tab / Command + Shift + Tab | Cycle forward / backward. Release Command to switch |
+| Command + Tab / Command + Shift + Tab | Close the window list and cycle forward / backward. Release Command to switch |
+| Down during grouped Command + Tab | Show the selected app’s matching windows |
+| Up / Down in the window list | Cycle through this app’s windows |
 | Control + Option + Tab | Cycle forward. Keep Option held to keep the panel open |
 | Control + Option + Shift + Tab | Cycle backward |
 | Release Option | Switch to the selection |
 | / during Command + Tab or Space during Control + Option + Tab | Keep the panel open for search. Release modifiers before typing |
-| Left / Right while cycling | Move across the icon strip |
-| Up / Down, Return, Esc | Move, confirm, cancel |
-| Hover over an icon | Select it. Release the held modifier or press Return in search to switch |
-| Click an icon | Switch immediately |
+| Left / Right while cycling | Close the window list and move across the icon strip |
+| Up / Down in search, individual window mode or Control + Option + Tab | Move to the previous / next result |
+| Return / Esc | Confirm the selection / cancel the entire switch |
+| Hover over an icon or window | Select it. Release the held modifier or press Return in search to switch |
+| Click an icon or window | Switch immediately |
 | Command + M | Toggle minimization of the selected window |
 | Menu → Current App Windows | Limit search to the frontmost app |
 
