@@ -1,17 +1,73 @@
 name: Build
 on:
-  push:
   pull_request:
   workflow_dispatch:
     inputs:
-      sign_only:
-        description: Sign and verify main without publishing
-        type: boolean
-        default: false
+      operation:
+        type: choice
+        options: [test, rehearse, publish]
+        default: test
+        description: Publish only promotes a verified rehearsal
+      bump:
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      expected_sha:
+        type: string
+        description: Optional exact main commit
+      previous:
+        type: string
+        description: Latest stable tag for rehearsal and publication (including v)
+      rehearsal:
+        type: string
+        description: Successful rehearsal run ID required to publish
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  validate:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation != 'test'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Validate the manual release request
+        env:
+          TAG: ${{ inputs.previous }}
+          TARGET: ${{ inputs.expected_sha || github.sha }}
+          MODE: ${{ inputs.operation }}
+          SOURCE: ${{ inputs.rehearsal }}
+        run: |
+          set -eu
+          test "$GITHUB_REF" = refs/heads/main
+          test "$TARGET" = "$GITHUB_SHA"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$MODE" = rehearse || ("$MODE" = publish && "$SOURCE" =~ ^[0-9]+$) ]]
+
+  reuse:
+    if: >-
+      github.repository == 'thezensuite/alt-tab-zen' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && inputs.operation == 'rehearse'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      verified: ${{ steps.evidence.outputs.verified }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B ci/reuse.py
+
   verify:
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.verified != 'true' && inputs.operation != 'publish' }}
     # Match the required checks on main even when the matrix includes CPU architecture.
     name: verify (${{ matrix.runner }}, ${{ matrix.major }})
     strategy:
@@ -26,49 +82,15 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
-      - name: Verify host OS and report toolchain
-        run: |
-          sw_vers
-          uname -m
-          test "$(uname -m)" = "${{ matrix.arch }}"
-          swift --version
-          test "$(sw_vers -productVersion | cut -d. -f1)" = "${{ matrix.major }}"
-          echo "ZEN_SNAPSHOT_OUTPUT=$RUNNER_TEMP/ZenSnapshots" >> "$GITHUB_ENV"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Require reviewed settings references
-        run: |
-          if [ "${{ matrix.major }}" != 15 ]; then
-            test -d "Tests/References/macos-${{ matrix.major }}"
-          fi
-      - name: Check the locked package, app metadata, icons and English text
-        run: |
-          swift package resolve
-          git diff --exit-code -- Package.resolved
-          python3 -B Tests/verify_app.py
-      - name: Check live test tools without driving the desktop
-        run: |
-          for script in Tests/Live/*.sh; do bash -n "$script"; done
-          swiftc -typecheck -parse-as-library Tests/Live/WindowChoice.swift
-      - name: Test release automation without publishing
-        run: python3 -B Tests/test_release.py
-      - run: python3 -B Tests/test_delivery.py
-      - run: swift test
-        timeout-minutes: 8
-      - run: swift test -c release
-        timeout-minutes: 8
-      - name: Verify the universal app and development image
-        run: |
-          ./build.sh dev
-          app=dist/dev/AltTabZen.app/Contents
-          minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Info.plist")
-          for arch in arm64 x86_64; do
-            target=$(xcrun vtool -arch "$arch" -show-build "$app/MacOS/AltTabZen" | awk '$1 == "minos" { print $2 }')
-            echo "$arch deployment target $target"
-            test "$target" = "$minimum"
-          done
-          (cd dist/dev && LC_ALL=C shasum -a 256 -c *.dmg.sha256)
+      - id: source
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - uses: thezensuite/zen-workflows/app-ci@ea183f6c0b8427d3a5458c6e08ca6f9918f56d07
+        with:
+          major: ${{ matrix.major }}
+          arch: ${{ matrix.arch }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: AltTabZen-universal-development-only-${{ matrix.runner }}
@@ -78,20 +100,24 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: settings-${{ matrix.runner }}
+          name: ${{ job.status == 'success' && 'settings' || 'diagnostics' }}-${{ matrix.runner }}-pr${{ github.event.pull_request.number || 0 }}-${{ steps.source.outputs.tree }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ZenSnapshots/
           if-no-files-found: error
           retention-days: 7
 
   deliver:
-    needs: verify
+    needs: [validate, reuse, verify]
     if: >-
-      github.repository == 'thezensuite/alt-tab-zen' && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && vars.ZEN_AUTO_RELEASE == 'true') ||
-       (github.event_name == 'workflow_dispatch' && inputs.sign_only))
+      !cancelled() && needs.validate.result == 'success' && github.repository == 'thezensuite/alt-tab-zen' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && inputs.previous != '' &&
+      ((inputs.operation == 'rehearse' &&
+        (needs.verify.result == 'success' ||
+         (needs.verify.result == 'skipped' && needs.reuse.result == 'success' && needs.reuse.outputs.verified == 'true'))) ||
+       (inputs.operation == 'publish' && inputs.rehearsal != ''))
     permissions:
       contents: write
-    uses: ./.github/workflows/release.yml
+      actions: read
+    uses: thezensuite/zen-workflows/.github/workflows/release.yml@ea183f6c0b8427d3a5458c6e08ca6f9918f56d07
     secrets:
       APPLE_P12_BASE64: ${{ secrets.APPLE_P12_BASE64 }}
       APPLE_P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
@@ -101,4 +127,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
     with:
-      sign_only: ${{ github.event_name == 'workflow_dispatch' && inputs.sign_only }}
+      operation: ${{ inputs.operation }}
+      expected_sha: ${{ inputs.expected_sha || github.sha }}
+      previous: ${{ inputs.previous }}
+      bump: ${{ inputs.bump }}
+      rehearsal: ${{ inputs.rehearsal }}
