@@ -38,6 +38,27 @@ class DeliveryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.candidate(invalid)
 
+    def test_rename_preserves_updates_from_the_last_branded_release(self):
+        candidate = d.candidate("v0.5.3")
+        self.assertEqual(candidate["CFBundleIdentifier"], "com.thezensuite.AltTabZen")
+        self.assertEqual(candidate["CFBundleExecutable"], "SwitchZen")
+        self.assertGreater(int(candidate[r.BUILD]), 11)
+        self.assertTrue(r.UNIVERSAL)
+        self.assertEqual(candidate["SUFeedURL"],
+                         "https://github.com/thezensuite/switch-zen/releases/latest/download/appcast-v2.xml")
+        version = candidate[r.VERSION]
+        self.assertEqual(r.files(version)[0], f"AltTabZen-{version}.dmg")
+        self.assertEqual(d.baseline(), ("0.5.1", 9))
+
+    def test_switchzen_registry_uses_the_original_plugin_identity(self):
+        workflows = r.ROOT / ".github/workflows"
+        for file in ("build.yml", "plugin.yml", "registry.yml"):
+            self.assertIn(f"github.repository == '{r.REPO}'", (workflows / file).read_text())
+        registry = (workflows / "registry.yml").read_text()
+        self.assertIn(f'repo = "{r.REPO}"', registry)
+        self.assertIn(f'[endpoint, "{r.REPO.split("/")[-1]}",', registry)
+        self.assertIn(f'asset = "{r.ASSET_PREFIX}-" + tag[1:] + "-plugin-v1-arm64.dylib"', registry)
+
     def test_only_explicit_dispatch_can_publish(self):
         for repo, ref, event in [
             ("fork/app", "refs/heads/main", "push"),

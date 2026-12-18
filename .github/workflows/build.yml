@@ -47,7 +47,7 @@ jobs:
 
   reuse:
     if: >-
-      github.repository == 'thezensuite/alt-tab-zen' && github.event_name == 'workflow_dispatch' &&
+      github.repository == 'thezensuite/switch-zen' && github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' && inputs.operation == 'rehearse'
     runs-on: ubuntu-24.04
     permissions:
@@ -87,13 +87,13 @@ jobs:
           persist-credentials: false
       - id: source
         run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
-      - uses: thezensuite/zen-workflows/app-ci@ea183f6c0b8427d3a5458c6e08ca6f9918f56d07
+      - uses: thezensuite/zen-workflows/app-ci@dae96e3410e657d8b099986e2f3105e1900eeab0
         with:
           major: ${{ matrix.major }}
           arch: ${{ matrix.arch }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: AltTabZen-universal-development-only-${{ matrix.runner }}
+          name: SwitchZen-universal-development-only-${{ matrix.runner }}
           path: dist/dev/*.dmg*
           if-no-files-found: error
       - name: Save synthetic UI renders for review
@@ -108,7 +108,7 @@ jobs:
   deliver:
     needs: [validate, reuse, verify]
     if: >-
-      !cancelled() && needs.validate.result == 'success' && github.repository == 'thezensuite/alt-tab-zen' && github.ref == 'refs/heads/main' &&
+      !cancelled() && needs.validate.result == 'success' && github.repository == 'thezensuite/switch-zen' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && inputs.previous != '' &&
       ((inputs.operation == 'rehearse' &&
         (needs.verify.result == 'success' ||
@@ -117,7 +117,7 @@ jobs:
     permissions:
       contents: write
       actions: read
-    uses: thezensuite/zen-workflows/.github/workflows/release.yml@ea183f6c0b8427d3a5458c6e08ca6f9918f56d07
+    uses: thezensuite/zen-workflows/.github/workflows/release.yml@dae96e3410e657d8b099986e2f3105e1900eeab0
     secrets:
       APPLE_P12_BASE64: ${{ secrets.APPLE_P12_BASE64 }}
       APPLE_P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}

@@ -5,7 +5,7 @@ extension Controller {
     @MainActor func offerSetup() {
         guard !smoke, !ZenPermissions.live.isTrusted, !defaults.bool(forKey: "shownSetup") else { return }
         let alert = NSAlert()
-        alert.messageText = NSLocalizedString("Switch apps with AltTabZen", comment: "")
+        alert.messageText = NSLocalizedString("Switch apps with SwitchZen", comment: "")
         let name = ZenPermissions.accessibilityName()
         alert.informativeText = String(format: NSLocalizedString("setup.message", comment: ""), name)
         alert.addButton(withTitle: NSLocalizedString("Open Settings…", comment: ""))

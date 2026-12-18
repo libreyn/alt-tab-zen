@@ -2,7 +2,7 @@
 
 ## One-time setup
 
-1. Require a PR, resolved conversations and the three existing GitHub Actions matrix checks on main, including for administrators. Disable force pushes, deletion and direct pushes. For a solo maintainer zero external approvals allows merging your own PR. Require independent review if other people gain write access.
+1. Require a PR, resolved conversations and the five GitHub Actions matrix checks on main, including for administrators. Disable force pushes, deletion and direct pushes. For a solo maintainer zero external approvals allows merging your own PR. Require independent review if other people gain write access.
 2. Use an environment named `release` with only the branch `main` permitted. Do not add a tag pattern. Keep default workflow permissions read-only. Leave the repository variable `ZEN_AUTO_RELEASE` unset during setup.
 3. Review the release code on main. In this repository's **Settings → Environments → release** add the seven environment secrets below. Use a trusted Mac, the matching existing signing identity and the correct product key. Never put private values in Git, logs, a chat or a shell command argument.
 
@@ -66,6 +66,19 @@ The legacy signed feed stays frozen. The new bundle uses appcast-v2.xml and its 
 - For a regression, merge a fix or revert and ship a higher version. Do not downgrade the feed.
 - Run the two local suites with `python3 -B Tests/test_delivery.py` and `python3 -B Tests/test_release.py`. Keep the app check and release workflow pinned to the same reviewed zen-workflows commit.
 
+## SwitchZen compatibility
+
+Use `thezensuite/switch-zen` for GitHub API calls, checkout, OIDC and new download URLs. Keep
+`com.thezensuite.AltTabZen` as the app and settings identity, and keep the original Sparkle
+signing account. Keep the release DMG and checksum prefix from `ZenApp.json` even
+though the signed app inside is `SwitchZen.app`. The signed `ci/legacy.xml` is frozen byte for byte, including its historic
+URL. Never reuse the old repository slug. Earlier clients need GitHub redirects to fetch
+their feed and enclosures. Check both the old and new endpoints before a release.
+
+Confirm the app check selects `./build.sh dev`, verifies arm64 and x86_64 at the declared
+minimum OS, and uploads the image from `dist/dev`. A signed upgrade from v0.5.3 needs
+a separate device check for replacement, login, Accessibility and preference retention.
+
 ## Optional Zen Suite plugin
 
 After the standalone workflow finishes, the separate **Zen Suite plugin** workflow
@@ -79,3 +92,7 @@ existing asset. A failure leaves standalone downloads and updates untouched.
 For an initial backfill or retry, dispatch **Zen Suite plugin** on main. It
 selects only the latest published stable release. Confirm its tag and SHA first.
 An existing plugin is a no-op. A changed SDK requires a new reviewed pin.
+
+The catalog, signing requirement and plugin filename retain the API 1 identifier
+`AltTabZen`. The plugin displays SwitchZen and uses `SwitchZenModule`. Keep the
+SDK and registry in sync on the new repository slug before dispatching the plugin.

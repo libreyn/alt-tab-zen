@@ -2,7 +2,7 @@ import AppKit
 import DeckCore
 import XCTest
 import ZenSnapshots
-@testable import AltTabModule
+@testable import SwitchZenModule
 
 // No live window enumeration, permission requests or activation.
 private final class FixtureApp: NSRunningApplication {

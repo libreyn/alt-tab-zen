@@ -3,7 +3,7 @@ import XCTest
 import ZenSnapshots
 import ZenSystem
 import ZenUI
-@testable import AltTabModule
+@testable import SwitchZenModule
 
 // A named suite still sees the test process's argument domain. Let @AppStorage
 // use its declared defaults without reading or writing the host's preferences.

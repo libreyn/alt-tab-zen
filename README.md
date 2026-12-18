@@ -1,35 +1,39 @@
 <p align="center">
-  <img src="Resources/AppIcon.png" width="108" alt="AltTabZen icon">
+  <img src="Resources/AppIcon.png" width="108" alt="SwitchZen icon">
 </p>
-<h1 align="center">AltTabZen</h1>
+<h1 align="center">SwitchZen</h1>
 <p align="center">A quieter ⌘Tab for macOS.</p>
 <p align="center">macOS 14+ · Apple Silicon & Intel · English · GPL-3.0-only</p>
 
-![AltTabZen showing one icon per app with Notes selected](docs/switcher.png)
+![SwitchZen showing the search bar and six example apps with Notes selected](docs/switcher.png)
 
 Keep the apps you use in the switcher. Hide the ones you leave running in the background.
 
-AltTabZen shows one icon per app by default. If two of your three browser windows are minimized, switching takes you to the remaining window. Minimize the last one and the browser leaves the strip. You can also exclude specific apps, skip apps hidden with ⌘H, or switch between individual windows.
+SwitchZen shows one icon per app by default. If two of your three browser windows are minimized, switching takes you to the remaining window. Minimize the last one and the browser leaves the strip. You can also exclude specific apps, skip apps hidden with ⌘H, or switch between individual windows.
 
 ## Installation
 
-[Latest release and downloads](https://github.com/thezensuite/alt-tab-zen/releases/latest)
+[Latest release and downloads](https://github.com/thezensuite/switch-zen/releases/latest)
 
-**Upgrading from v0.5.1 or earlier?** Quit AltTabZen and install the latest notarized DMG manually once. The new bundle ID uses a separate signed update feed. Check Accessibility and login settings after launch.
+<!-- zen-downloads -->
+<!-- /zen-downloads -->
+
+SwitchZen was previously called AltTabZen. The installer and checksum keep their original filenames for compatibility. Releases through v0.5.3 also use the earlier app name on disk. The rename keeps the existing bundle ID, settings and update channel used since v0.5.2. Quit the old copy before switching and keep only one copy running.
+
+**Upgrading from v0.5.1 or earlier?** Quit the old app and install the latest notarized DMG manually once. The v0.5.2 bundle ID uses a separate signed update feed. Check Accessibility and login settings after launch.
 
 <details>
 <summary>Last release with the previous bundle ID</summary>
 
-
-**[Download AltTabZen 0.5.1 for macOS](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/thezensuite/alt-tab-zen/releases) · [SHA-256](https://github.com/thezensuite/alt-tab-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
+**[Download AltTabZen 0.5.1 for macOS](https://github.com/thezensuite/switch-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/thezensuite/switch-zen/releases) · [SHA-256](https://github.com/thezensuite/switch-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
 
 </details>
 
 Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon and Intel Macs. You don’t need Xcode to install it.
 
 1. Download the DMG under **Assets** on the latest release page. The source archives contain code only.
-2. Open the DMG, drag **AltTabZen** onto **Applications**, then eject the disk image.
-3. Open **AltTabZen** from Applications. Look for the three-bar icon in the menu bar.
+2. Open the DMG, drag **SwitchZen** onto **Applications**, then eject the disk image.
+3. Open **SwitchZen** from Applications. Look for the three-bar icon in the menu bar.
 
 ### If macOS blocks the first launch
 
@@ -51,7 +55,7 @@ shasum -a 256 -c AltTabZen-VERSION.dmg.sha256
 
 ### Set up switching
 
-1. Choose **Open Accessibility settings** and enable **AltTabZen** in **System Settings → Privacy & Security → Accessibility**. If it’s missing, click **+** and select the app in Applications. Choose **Not now** to try basic app switching with ⌃⌥Tab without this permission.
+1. Choose **Open Accessibility settings** and enable **SwitchZen** in **System Settings → Privacy & Security → Accessibility**. If it’s missing, click **+** and select the app in Applications. Choose **Not now** to try basic app switching with ⌃⌥Tab without this permission.
 2. Right-click the menu bar icon and choose **Excluded Apps**. Check the apps you want to leave out.
 3. Hold ⌘ and press Tab. Move the pointer over an icon or keep pressing Tab. Release ⌘ to switch.
 
@@ -59,9 +63,9 @@ To use the system switcher again, uncheck **Settings → Switcher → Replace ma
 
 ### Update
 
-For versions before 0.3.0, quit AltTabZen, download the latest DMG, and replace the app in Applications. Launch the new copy. If ⌘Tab still opens the system switcher, remove the previous entry in **Accessibility** with **−**, then use **+** to add the installed copy again. Ad hoc signatures can change with each build.
+For versions before 0.3.0, quit the app, download the latest DMG, and replace the app in Applications. Launch the new copy. If ⌘Tab still opens the system switcher, remove the previous entry in **Accessibility** with **−**, then use **+** to add the installed copy again. Ad hoc signatures can change with each build.
 
-After the one-time manual upgrade, Sparkle checks GitHub Releases daily and downloads signed updates for installation on quit. Open **Settings → System** to disable **Auto Update** or use **Check Now**. Both the feed and disk image must pass signature verification.
+For installations using the current bundle ID, Sparkle checks GitHub Releases daily and downloads signed updates for installation on quit. Open **Settings → System** to disable **Auto Update** or use **Check Now**. Both the feed and disk image must pass signature verification.
 
 ## Controls
 
@@ -95,7 +99,7 @@ Right-click the menu bar icon and choose **Settings…**. Settings always opens 
 - The switcher follows the system appearance. Drag **Icon size** to set a tile size from 64 to 144 pt. The number updates as you drag. Reset to fit more apps automatically, up to 112 pt. Existing Small, Medium and Large choices carry over as 72, 96 and 128 pt.
 - Turn off **Always show search bar** for a compact switcher. Press / while cycling to open search even when the bar is hidden.
 - **Minimized windows** and **Hidden apps** each offer Show, Show last and Exclude. An ordinary matching window takes priority over a deferred one when grouping.
-- **App Rules → an app → Switcher letter** assigns an optional A–Z shortcut. Choose **None** to clear it. Letters already assigned to another app are unavailable. During ⌘Tab or ⌃⌥Tab, press the letter shown on the icon to jump to the first eligible result for that app. Use Shift-M during ⌘Tab to preserve ⌘M for minimization. During ⌃⌥Tab you can keep both modifiers down or release Control first. AltTabZen temporarily registers Control-Option combinations only for assigned apps in the current list and removes them on search or dismissal. If another utility owns a combination, release Control and keep Option held. Letters never launch apps or intercept typing outside the held switcher.
+- **App Rules → an app → Switcher letter** assigns an optional A–Z shortcut. Choose **None** to clear it. Letters already assigned to another app are unavailable. During ⌘Tab or ⌃⌥Tab, press the letter shown on the icon to jump to the first eligible result for that app. Use Shift-M during ⌘Tab to preserve ⌘M for minimization. During ⌃⌥Tab you can keep both modifiers down or release Control first. SwitchZen temporarily registers Control-Option combinations only for assigned apps in the current list and removes them on search or dismissal. If another utility owns a combination, release Control and keep Option held. Letters never launch apps or intercept typing outside the held switcher.
 - **App rules** lets you exclude full-screen windows, apps without windows, or windows matching a case-insensitive title fragment per app. You can also pause both shortcuts while the app is active or in full screen. Reset clears that app’s rule. Global exclusions still apply.
 - **Only on display under pointer** checks the window center. **Only windows on visible desktops** matches on-screen windows by process and bounds. This excludes hidden and minimized windows and can confuse identically positioned windows from the same app on different desktops. Both filters omit windows with unknown geometry.
 
@@ -105,7 +109,7 @@ By default the palette shows one icon per app, skipping minimized windows and ap
 
 Use **Excluded Apps** to check apps to exclude. **Choose other apps…** adds apps from disk. Uncheck an app to restore it, even if it has quit. Preferences are local and survive relaunches.
 
-With Accessibility enabled, AltTabZen handles Command + Tab and Command + Shift + Tab while running. Uncheck **Settings → Switcher → Replace macOS ⌘Tab** to restore the native switcher immediately. The app leaves hardware modifier mappings and system shortcut preferences untouched. The event tap checks Tab key codes and modifiers. It does not record typed text. If the tap is unavailable, the native switcher remains available.
+With Accessibility enabled, SwitchZen handles Command + Tab and Command + Shift + Tab while running. Uncheck **Settings → Switcher → Replace macOS ⌘Tab** to restore the native switcher immediately. The app leaves hardware modifier mappings and system shortcut preferences untouched. The event tap checks Tab key codes and modifiers. It does not record typed text. If the tap is unavailable, the native switcher remains available.
 
 By default, the search bar stays visible above the icons. While cycling, letters still select assigned apps. Click the bar or press /, release the modifiers and type to list every matching window, including multiple windows of one app. Clear the search to return to your usual grouping. With Accessibility off, only app names are searched. Each space-separated token must match the app name or window title. Literal matches come before initials such as “vs” for Visual Studio Code or “gc” for Google Chrome within each priority group. **Show last** still takes precedence. Search does not save queries or learn from past selections.
 
@@ -117,17 +121,17 @@ The hotkeys leave Option + Tab available for other utilities. If registration fa
 
 No accounts, telemetry or screen recording. Update checks and downloads contact GitHub Releases. Accessibility provides window titles, focus and minimized state. The switcher runs locally. Preferences, exclusions and any title fragments you enter in rules are saved locally.
 
-The serial inventory queue samples foreground focus every 500 ms and refreshes windows on observed changes or approximately every 1.5 seconds. Window identities use CFEqual on AX elements. In window mode an unanswered AX query or empty window array is treated as windowless until the next scan. Without permission, window-based filters are suspended. The strip stays fixed during selection. When you confirm a choice, AltTabZen rechecks the window. If it closed or no longer matches your filters, a grouped app choice can switch to another matching window in the same process. A specific window choice is canceled instead. Window titles remain in memory and are never written to disk by the app.
+The serial inventory queue samples foreground focus every 500 ms and refreshes windows on observed changes or approximately every 1.5 seconds. Window identities use CFEqual on AX elements. In window mode an unanswered AX query or empty window array is treated as windowless until the next scan. Without permission, window-based filters are suspended. The strip stays fixed during selection. When you confirm a choice, SwitchZen rechecks the window. If it closed or no longer matches your filters, a grouped app choice can switch to another matching window in the same process. A specific window choice is canceled instead. Window titles remain in memory and are never written to disk by the app.
 
 Focus history starts at launch. Rapid changes between samples can be missed. Only windows exposed by each app's AX interface are included. Other Spaces, tab groups, minimized windows and full-screen windows depend on the owning app. No private WindowServer APIs or thumbnails are used.
 
-For a smoke check, quit AltTabZen, then run `open -n -W --stdout /tmp/alttabzen-smoke.log /Applications/AltTabZen.app --args --smoke` and inspect the log. Expect two hotkeys, a visible key panel and a nonempty list. AX indicates window-mode permission. The check exercises selection and an empty query result without committing a window switch.
+For a smoke check, quit SwitchZen, then run `open -n -W --stdout /tmp/switchzen-smoke.log /Applications/SwitchZen.app --args --smoke` and inspect the log. Expect two hotkeys, a visible key panel and a nonempty list. AX indicates window-mode permission. The check exercises selection and an empty query result without committing a window switch.
 
 ## Testing
 
 See the [end-to-end test guide](Tests/E2E.md) for Smoke, Full and individual cases. Use `./Tests/Live/window-choice.sh --fixtures` to open disposable apps for interactive switching tests.
 
-Run `./Tests/Live/window-choice.sh` on an idle Mac with AltTabZen running. Both the terminal and AltTabZen need Accessibility access. Enable Command-Tab, app grouping and the filter that hides minimized windows.
+Run `./Tests/Live/window-choice.sh` on an idle Mac with SwitchZen running. Both the terminal and SwitchZen need Accessibility access. Enable Command-Tab, app grouping and the filter that hides minimized windows.
 
 The test opens two temporary apps and sends Command-Tab. It minimizes the selected test window while Command is held, then checks that the other window of the same app receives focus and the first stays minimized. Leave the keyboard and mouse idle until it finishes. Exit code 2 means the setup was incomplete or the run was interrupted.
 
@@ -136,11 +140,11 @@ The test opens two temporary apps and sends Command-Tab. It minimizes the select
 Use Xcode 15.4 or newer to build from source.
 
 ```sh
-git clone https://github.com/thezensuite/alt-tab-zen.git
-cd alt-tab-zen
+git clone https://github.com/thezensuite/switch-zen.git
+cd switch-zen
 swift test
 ./build.sh dev
-open dist/dev/AltTabZen-*-dev.dmg
+open dist/dev/SwitchZen-*-dev.dmg
 ```
 
 All modes build both arm64 and x86_64. Each writes an app, a disk image with an Applications shortcut, and a SHA-256 checksum under `dist/<mode>/`.
@@ -165,9 +169,9 @@ Run `swift test` for the logic and offscreen UI tests. CI runs on Apple silicon 
 
 ### Bundle migration
 
-This source uses `com.thezensuite.AltTabZen`. Quit the previous app before testing a replacement. The first launch imports missing preferences once and leaves the original domain intact. Check Accessibility and launch at login again in System Settings. macOS may require fresh approval.
+SwitchZen keeps the bundle ID `com.thezensuite.AltTabZen` used since v0.5.2. Quit the previous app before testing a replacement. The first launch imports missing preferences once and leaves the original domain intact. Check Accessibility and launch at login again in System Settings. macOS may require fresh approval.
 
-Existing installations use the original signed feed and bundle ID. Quit the older app and install the first notarized release with the new ID manually. The CI release keeps the original appcast.xml and signs a separate appcast-v2.xml for subsequent updates. Keep the existing product key and account in ZenApp.json.
+Only installations through v0.5.1 use the original signed feed and bundle ID. The one-time manual upgrade applies to those versions. The CI release keeps the original appcast.xml and signs a separate appcast-v2.xml for subsequent updates. Keep the existing product key and account in ZenApp.json.
 
 ### Release automation
 
@@ -177,9 +181,9 @@ For a local rehearsal, run `./release.py patch` on a clean feature branch with t
 
 ## License
 
-Starting with v0.5.1, AltTabZen is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Earlier releases through v0.5.0 retain their MIT terms. The [notices](NOTICE) preserve the original copyright and permission notice.
+Starting with v0.5.1, SwitchZen is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Earlier releases through v0.5.0 retain their MIT terms. The [notices](NOTICE) preserve the original copyright and permission notice.
 
-For the corresponding source, open the [release for your version](https://github.com/thezensuite/alt-tab-zen/releases) and download **Source code (zip)** or **Source code (tar.gz)**. The app includes the license and notices for AltTabZen, ZenKit and Sparkle in `Contents/Resources`.
+For the corresponding source, open the [release for your version](https://github.com/thezensuite/switch-zen/releases) and download **Source code (zip)** or **Source code (tar.gz)**. The app includes the license and notices for SwitchZen, ZenKit and Sparkle in `Contents/Resources`.
 
 ---
 
@@ -187,8 +191,8 @@ Part of [Zen Suite](https://github.com/thezensuite).
 
 ## Standalone app and library
 
-The AltTabZen executable and an embedding host use the same AltTabModule library product.
-Import AltTabModule and ZenModule, then register AltTabModule() with ZenModuleHost.
+The SwitchZen executable and an embedding host use the same SwitchZenModule library product.
+Import `SwitchZenModule` and `ZenModule`, then register `SwitchZenModule()` with `ZenModuleHost`. The earlier `AltTabModule` import remains available for existing hosts.
 Registration is inert. Start shared services once in the host, enable the module explicitly,
 and await disable or shutdown before discarding it. Embedded settings use an isolated domain.
 The standalone launcher retains the existing app identity, updater and settings.

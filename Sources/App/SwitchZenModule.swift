@@ -3,9 +3,9 @@ import ZenModule
 import ZenSystem
 
 @MainActor
-public struct AltTabModule: ZenModule {
-    public let id = "com.thezensuite.AltTabZen"
-    public let name = "AltTabZen"
+public struct SwitchZenModule: ZenModule {
+    public let id = BundleMigration.current
+    public let name = "SwitchZen"
     public let legacyIDs = [BundleMigration.previous]
 
     public init() {}
@@ -21,6 +21,6 @@ public struct AltTabModule: ZenModule {
     public static func runStandalone() {
         let services = CommandLine.arguments.contains("--smoke")
             ? ZenServices(previewLogin: .off, trusted: false, updates: .unavailable) : ZenServices()
-        ZenApplication.run(AltTabModule(), services: services)
+        ZenApplication.run(SwitchZenModule(), services: services)
     }
 }

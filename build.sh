@@ -18,27 +18,33 @@ if [[ "$mode" != dev && "$SIGN_IDENTITY" == - ]]; then
 fi
 
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Info.plist)
-name="AltTabZen-$version"
-if [[ "$mode" != release ]]; then name="$name-$mode"; fi
+if [[ "$mode" == release ]]; then
+    name="$(plutil -extract assetPrefix raw ZenApp.json)-$version"
+else
+    name="SwitchZen-$version-$mode"
+fi
 mkdir -p dist
-stage=$(mktemp -d "${TMPDIR:-/tmp}/alttabzen.XXXXXX")
+stage=$(mktemp -d "${TMPDIR:-/tmp}/switchzen.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
-app="$stage/image/AltTabZen.app"
+app="$stage/image/SwitchZen.app"
 mkdir -p "$app/Contents/MacOS"
 for arch in arm64 x86_64; do
     swift build -c release --arch "$arch"
     # Some toolchains share the products directory across architectures.
     bin=$(swift build -c release --arch "$arch" --show-bin-path)
-    cp "$bin/AltTabZen" "$stage/AltTabZen-$arch"
+    cp "$bin/SwitchZen" "$stage/SwitchZen-$arch"
 done
-exe="$app/Contents/MacOS/AltTabZen"
-lipo -create "$stage/AltTabZen-arm64" "$stage/AltTabZen-x86_64" -output "$exe"
+exe="$app/Contents/MacOS/SwitchZen"
+lipo -create "$stage/SwitchZen-arm64" "$stage/SwitchZen-x86_64" -output "$exe"
 archs=$(lipo -archs "$exe")
+minimum=$(plutil -extract LSMinimumSystemVersion raw Info.plist)
 for arch in arm64 x86_64; do
     if [[ " $archs " != *" $arch "* ]]; then
-        echo "Missing $arch slice in AltTabZen (found: $archs)" >&2
+        echo "Missing $arch slice in SwitchZen (found: $archs)" >&2
         exit 1
     fi
+    target=$(xcrun vtool -arch "$arch" -show-build "$exe" | awk '$1 == "minos" {print $2}')
+    [[ "$target" == "$minimum" ]] || { echo "Wrong $arch minimum OS: $target" >&2; exit 1; }
 done
 strip -S "$exe"
 icons="$stage/AppIcon.iconset"
@@ -79,7 +85,7 @@ fi
 
 ln -s /Applications "$stage/image/Applications"
 image="$stage/$name.dmg"
-hdiutil create -quiet -format UDZO -fs HFS+ -volname AltTabZen -srcfolder "$stage/image" "$image"
+hdiutil create -quiet -format UDZO -fs HFS+ -volname SwitchZen -srcfolder "$stage/image" "$image"
 if [[ "$mode" == release ]]; then
     ./notarize.sh submit "$image"
 fi
@@ -87,8 +93,8 @@ hdiutil verify -quiet "$image"
 # Publish only the verified app and image. Avoid overwriting another signing mode's bundle.
 out="dist/$mode"
 mkdir -p "$out"
-if [[ -e "$out/AltTabZen.app" ]]; then mv "$out/AltTabZen.app" "$stage/previous.app"; fi
-mv "$app" "$out/AltTabZen.app"
+if [[ -e "$out/SwitchZen.app" ]]; then mv "$out/SwitchZen.app" "$stage/previous.app"; fi
+mv "$app" "$out/SwitchZen.app"
 mv "$image" "$out/"
 (cd "$out" && LC_ALL=C shasum -a 256 "$name.dmg" > "$name.dmg.sha256")
 echo "$out/$name.dmg"

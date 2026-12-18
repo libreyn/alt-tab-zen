@@ -9,7 +9,7 @@ extension Controller {
         dismiss()
         if let request = environment?.requestSettings { request(); return }
         settingsWindow?.close()
-        let window = ZenSettingsWindow.make(product: "AltTabZen") {
+        let window = ZenSettingsWindow.make(product: "SwitchZen") {
             settingsView()
         }
         settingsWindow = window

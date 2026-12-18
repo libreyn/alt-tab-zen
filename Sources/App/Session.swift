@@ -43,7 +43,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
     var shortcutsPaused = false
     private var fullscreenPID: pid_t?
     var lastTapAttempt = Date.distantPast
-    let queue = DispatchQueue(label: "com.thezensuite.AltTabZen.inventory", qos: .userInitiated)
+    let queue = DispatchQueue(label: "com.thezensuite.SwitchZen.inventory", qos: .userInitiated)
     var snapshot = [Entry]()
     private var snapshotContext: ScanContext?
     private var pendingSelection: (pid: pid_t?, currentOnly: Bool, backwards: Bool)?
@@ -74,7 +74,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         deck.settings = { [weak self] in self?.openSettings() }
         if standalone {
             status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            ZenStatusMenu.configure(status, product: "AltTabZen", fallback: "macwindow.on.rectangle",
+            ZenStatusMenu.configure(status, product: "SwitchZen", fallback: "macwindow.on.rectangle",
                                     target: self, action: #selector(statusClick))
         }
         commandTab.cycle = { [weak self] backwards in
@@ -132,7 +132,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                 self.cycle(backwards: true)
                 self.cycle(backwards: false)
                 precondition(self.deck.index == start)
-                self.deck.query = "AltTabZen_Test_No_Such_Item_9321"
+                self.deck.query = "SwitchZen_Test_No_Such_Item_9321"
                 precondition(self.deck.selected == nil)
                 self.deck.query = ""
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {

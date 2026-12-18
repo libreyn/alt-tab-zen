@@ -54,7 +54,7 @@ extension Controller {
         item("Excluded Apps (\(settings.excluded.count))","eye.slash").submenu = sub
         item("App Rules","slider.horizontal.3").submenu = rules
         populateAppMenus(sub, rules, settings)
-        ZenStatusMenu.append(to: menu, product: "AltTabZen", target: self, settings: #selector(openSettings))
+        ZenStatusMenu.append(to: menu, product: "SwitchZen", target: self, settings: #selector(openSettings))
     }
 
     func showAppRules() {
@@ -123,7 +123,7 @@ private struct MenuHeader: View {
         HStack(spacing:10) {
             Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:42,height:42)
             VStack(alignment:.leading,spacing:3) {
-                Text("AltTabZen").font(.headline)
+                Text("SwitchZen").font(.headline)
                 Text(caption).font(.callout).foregroundStyle(.secondary)
             }
             Spacer(minLength:0)

@@ -33,8 +33,17 @@ class ReleaseTests(unittest.TestCase):
 
     def test_update_identity(self):
         spec = json.loads((r.ROOT / "ZenApp.json").read_text())
+        self.assertEqual(r.APP, "SwitchZen")
+        self.assertEqual(r.REPO, "thezensuite/switch-zen")
+        self.assertEqual(spec["product"], r.APP)
+        self.assertEqual(r.ASSET_PREFIX, "AltTabZen")
+        for file in ("build.sh", "sign-release.sh"):
+            self.assertIn("plutil -extract assetPrefix raw ZenApp.json", (r.ROOT / file).read_text())
+        self.assertEqual(spec["module"], "SwitchZenModule")
+        self.assertEqual(self.original["CFBundleDisplayName"], r.APP)
         self.assertEqual(spec["repository"], r.REPO)
         self.assertEqual(spec["bundleID"], self.original["CFBundleIdentifier"])
+        self.assertIn(f'`{spec["bundleID"]}`', (r.ROOT / "README.md").read_text())
         self.assertEqual(self.original["SUFeedURL"], r.BASE + "/releases/latest/download/appcast.xml")
         self.assertIn(r.BASE + "/releases/download/v$version", (r.ROOT / "sign-release.sh").read_text())
         self.assertEqual(self.original["CFBundleIdentifier"], "com.thezensuite.AltTabZen")
@@ -70,7 +79,18 @@ class ReleaseTests(unittest.TestCase):
         readme = (self.root / "README.md").read_text()
         for f in r.files(self.version)[:2]:
             self.assertIn(f"{r.BASE}/releases/download/{self.tag}/{f})", readme)
-        self.assertNotIn(r.files(original[r.VERSION])[0], readme)
+        latest = readme.split("<!-- zen-downloads -->")[1].split("<!-- /zen-downloads -->")[0]
+        self.assertNotIn(r.files(original[r.VERSION])[0], latest)
+        self.assertIn(f"[Download SwitchZen {self.version}]", latest)
+        archived = f"{r.BASE}/releases/download/v0.5.1/AltTabZen-0.5.1.dmg"
+        self.assertIn(archived + ")", readme)
+        self.assertIn(archived + ".sha256)", readme)
+        following = r.next_version(self.version, "patch")
+        r.bump(self.root, following)
+        rewritten = (self.root / "README.md").read_text()
+        self.assertNotIn(r.files(self.version)[0], rewritten)
+        self.assertEqual(rewritten.count(archived), 2)
+        self.assertIn(f"{r.BASE}/releases/download/v{following}/AltTabZen-{following}.dmg)", rewritten)
 
     def test_broken_download_link_leaves_both_files_unchanged(self):
         doc = self.root / "README.md"

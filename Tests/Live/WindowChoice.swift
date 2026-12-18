@@ -19,8 +19,13 @@ import AppKit
             return
         }
         let id = "com.thezensuite.AltTabZen"
+        let matches = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+        guard matches.count == 1, let app = matches.first,
+              app.executableURL?.lastPathComponent == "SwitchZen" else {
+            print("Run exactly one SwitchZen build before this check.")
+            exit(2)
+        }
         guard AXIsProcessTrusted(),
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier:id).first,
               let defaults = UserDefaults(suiteName:id),
               ["useCommandTab","hideMinimized","groupApps"].allSatisfy({ defaults.object(forKey:$0) as? Bool ?? true })
         else { print("Check Accessibility, grouping, Command-Tab and the minimized-window filter."); exit(2) }
@@ -99,7 +104,7 @@ import AppKit
     }
 
     static func run(_ app:NSRunningApplication) throws -> Int32 {
-        let fixtureID = "com.thezensuite.AltTabZen.test."
+        let fixtureID = "com.thezensuite.SwitchZen.test."
         guard ["ZenTarget", "ZenStart", "ZenEmpty"].allSatisfy({
             NSRunningApplication.runningApplications(withBundleIdentifier: fixtureID + $0).isEmpty
         }) else { print("Finish the interactive fixtures before running the automated check."); return 2 }
