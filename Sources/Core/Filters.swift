@@ -20,6 +20,7 @@ public struct AppRule: Codable, Equatable {
     public var titleContains = ""
     public var pauseShortcuts = false
     public var pauseFullscreen = false
+    public var letter: String?
 
     public init(name: String) { self.name = name }
 
@@ -43,9 +44,16 @@ public struct Filters {
 
     public init() {}
 
+    public func groupsResults(query: String, trusted: Bool) -> Bool {
+        groupApps && (!trusted || SearchQuery(query).isEmpty)
+    }
+
     // Filtering precedes grouping so a rejected window never hides an eligible sibling.
     public func results<T: SwitchTarget>(_ rows: [T], query: String, trusted: Bool) -> [T] {
+        let search = SearchQuery(query)
         var first = [T]()
+        var initials = [T]()
+        var deferredInitials = [T]()
         var last = [T]()
         for row in rows {
             if excluded[row.appID] != nil || (hideHidden && row.hidden) { continue }
@@ -60,15 +68,23 @@ public struct Filters {
                 }
                 if let text = rule?.titleContains, !text.isEmpty, row.title.localizedStandardContains(text) { continue }
             }
-            guard Selection.matches(trusted ? row.name + " " + row.title : row.name, query: query) else { continue }
+            let match: SearchQuery.Match
+            if search.isEmpty {
+                match = .literal
+            } else {
+                guard let hit = search.match(name: row.name, title: trusted ? row.title : "") else { continue }
+                match = hit
+            }
             if (minimizedLast && row.minimized) || (hiddenLast && row.hidden) {
-                last.append(row)
+                if match == .literal { last.append(row) } else { deferredInitials.append(row) }
+            } else if match == .initials {
+                initials.append(row)
             } else {
                 first.append(row)
             }
         }
-        let ordered = first + last
-        guard groupApps else { return ordered }
+        let ordered = first + initials + last + deferredInitials
+        guard groupsResults(query: query, trusted: trusted) else { return ordered }
         var seen = Set<String>()
         return ordered.filter { seen.insert($0.appID).inserted }
     }
@@ -100,7 +116,7 @@ extension Filters {
                                               query: String, trusted: Bool,
                                               refresh: (T) -> T?) -> T? {
         guard trusted || !selection.hasWindow else { return nil }
-        let maySubstitute = trusted && groupApps && selection.hasWindow
+        let maySubstitute = trusted && groupsResults(query: query, trusted: trusted) && selection.hasWindow
         var deferred: T?
         for candidate in [selection] + (maySubstitute ? siblings : []) {
             guard candidate.appID == selection.appID, candidate.hasWindow == selection.hasWindow,

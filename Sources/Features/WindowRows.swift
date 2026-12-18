@@ -28,43 +28,71 @@ struct WindowCount: View {
 
 struct WindowRows: View {
     let list: WindowList
+    let displays: [WindowDisplay]
     let choose: (Entry) -> Void
 
     var body: some View {
         let layout = list.layout
-        let visible = layout.visible(count: list.rows.count, anchor: list.anchor)
+        ResultRows(rows: list.rows, visible: layout.visible(count: list.rows.count, anchor: list.anchor),
+                   selected: list.index, displays: displays, searching: false, choose: choose)
+            .frame(width: layout.listFrame.width, height: layout.listFrame.height)
+            .zenPanelStyle()
+    }
+}
+
+struct ResultRows: View {
+    let rows: [Entry]
+    let visible: Range<Int>
+    let selected: Int
+    let displays: [WindowDisplay]
+    let searching: Bool
+    let choose: (Entry) -> Void
+
+    var body: some View {
+        let hints = Entry.hints(for: rows, displays: displays)
         VStack(spacing: 0) {
             ForEach(visible, id: \.self) { index in
-                let item = list.rows[index]
-                let selected = list.index == index
-                let title = item.title.isEmpty ? "Window \(index + 1)" : item.title
+                let item = rows[index]
+                let active = selected == index
+                let title = item.title.isEmpty ? (searching ? item.name : "Window \(index + 1)") : item.title
+                let app = searching && !item.title.isEmpty ? item.name : ""
+                let hint = hints[index] ?? ""
                 Button { choose(item) } label: {
                     HStack(spacing: 9) {
-                        Image(systemName: item.minimized ? "minus.circle" : "macwindow")
-                            .frame(width: 18).foregroundStyle(.secondary)
-                        Text(title)
-                            .lineLimit(1).truncationMode(.middle)
-                            .fontWeight(selected ? .semibold : .regular)
-                        Spacer(minLength: 0)
-                        if selected {
-                            Image(systemName: "checkmark").fontWeight(.semibold)
+                        if searching {
+                            Image(nsImage: item.app.icon ?? NSWorkspace.shared.icon(for: .applicationBundle))
+                                .resizable().scaledToFit().frame(width: 20, height: 20)
+                                .opacity(item.hidden ? 0.55 : 1)
                         }
+                        if !searching || item.minimized {
+                            Image(systemName: item.minimized ? "minus.circle" : "macwindow")
+                                .frame(width: 18).foregroundStyle(.secondary)
+                        }
+                        Text(title).truncationMode(.middle).fontWeight(active ? .semibold : .regular)
+                            .layoutPriority(1)
+                        Spacer(minLength: 0)
+                        if !app.isEmpty { Text(app).font(.callout).foregroundStyle(.secondary) }
+                        if !hint.isEmpty {
+                            Text(hint).font(.callout).foregroundStyle(.secondary)
+                                .truncationMode(.middle).frame(maxWidth: 126, alignment: .trailing)
+                                .layoutPriority(2)
+                        }
+                        Image(systemName: "checkmark").fontWeight(.semibold).opacity(active ? 1 : 0)
                     }
+                    .lineLimit(1)
                     .font(.system(size: 14))
                     .padding(.horizontal, 10)
                     .frame(height: WindowListLayout.rowHeight)
-                    .background(.primary.opacity(selected ? 0.14 : 0),
+                    .background(.primary.opacity(active ? 0.14 : 0),
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).focusable(false)
-                .accessibilityLabel(title)
+                .accessibilityLabel([app, title, hint].filter { !$0.isEmpty }.joined(separator: ", "))
                 .accessibilityValue(item.minimized ? "Minimized" : "")
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
         .padding(WindowListLayout.inset)
-        .frame(width: layout.listFrame.width, height: layout.listFrame.height)
-        .zenPanelStyle()
     }
 }

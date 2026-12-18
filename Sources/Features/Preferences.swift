@@ -44,6 +44,10 @@ extension Controller {
         let text = NSTextField(string: rule.titleContains)
         stack.addArrangedSubview(text)
         text.widthAnchor.constraint(equalToConstant: 320).isActive = true
+        let picker = AppLetters.picker(for: id, rules: appRules)
+        let shortcut = NSStackView(views: [NSTextField(labelWithString: "Switcher letter"), picker])
+        shortcut.orientation = .horizontal
+        stack.addArrangedSubview(shortcut)
         stack.setFrameSize(stack.fittingSize)
         alert.accessoryView = stack
         for label in ["Save", "Cancel", "Reset"] {
@@ -54,6 +58,7 @@ extension Controller {
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             rule.name = sender.title
+            rule.letter = picker.selectedItem?.representedObject as? String
             rule.skipWindowless = windowless.state == .on
             rule.skipFullscreen = fullscreen.state == .on
             rule.pauseShortcuts = pause.state == .on

@@ -14,6 +14,7 @@ public enum IconSize: String, CaseIterable {
 }
 
 public struct StripLayout {
+    public static let searchHeader: CGFloat = 46
     public let tile: CGFloat
     public let slots: Int
     public let size: CGSize
@@ -29,7 +30,7 @@ public struct StripLayout {
         tile = min(iconSize.target, floor((available + gap) / CGFloat(slots)) - gap)
         let width = 36 + CGFloat(slots) * (tile + gap) - gap
         let minimum: CGFloat = searching ? 360 : (count == 0 ? 280 : 180)
-        size = CGSize(width: min(limit, max(width, minimum)), height: tile + captionHeight + topInset + (searching ? 46 : 0))
+        size = CGSize(width: min(limit, max(width, minimum)), height: tile + captionHeight + topInset + (searching ? Self.searchHeader : 0))
     }
 
     public func visible(count: Int, selected: Int) -> Range<Int> {
@@ -49,5 +50,24 @@ public struct StripLayout {
         let x = point.x - (size.width - width) / 2
         guard x >= 0, x < width, x.truncatingRemainder(dividingBy: pitch) < tile else { return nil }
         return visible.lowerBound + Int(x / pitch)
+    }
+}
+
+extension StripLayout {
+    // Keep the search field in place as results change from icons to rows.
+    public var searchSlots: Int {
+        max(1, Int((size.height - Self.searchHeader - 2 * WindowListLayout.inset) / WindowListLayout.rowHeight))
+    }
+
+    public func searchRange(count: Int, anchor: Int) -> Range<Int> {
+        Selection.visible(count: count, selected: anchor, slots: searchSlots)
+    }
+
+    public func searchHit(_ point: CGPoint, visible: Range<Int>) -> Int? {
+        let inset = WindowListLayout.inset
+        let y = size.height - Self.searchHeader - inset - point.y
+        guard point.x >= inset, point.x < size.width - inset, y >= 0 else { return nil }
+        let index = visible.lowerBound + Int(y / WindowListLayout.rowHeight)
+        return visible.contains(index) ? index : nil
     }
 }
