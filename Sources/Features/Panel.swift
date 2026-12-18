@@ -20,6 +20,7 @@ final class Deck: ObservableObject {
     private let mouseLocation: () -> NSPoint
     var layout: StripLayout?
     var displayFrame = CGRect.zero
+    var displays: [WindowDisplay] = []
     var resize: (CGRect) -> Void = { _ in }
 
     init(mouseLocation: @escaping () -> NSPoint = { NSEvent.mouseLocation }) {
@@ -38,6 +39,11 @@ final class Deck: ObservableObject {
         let position = mouseLocation()
         guard let layout, position != pointer else { return }
         pointer = position
+        if showsSearchRows {
+            let visible = layout.searchRange(count: results.count, anchor: anchor)
+            if let target = layout.searchHit(point, visible: visible), index != target { index = target }
+            return
+        }
         var stripPoint = point
         if let list = windowList {
             let range = list.layout.visible(count: list.rows.count, anchor: list.anchor)
@@ -65,6 +71,9 @@ final class Deck: ObservableObject {
     var results: [Entry] {
         filters.results(entries, query: query, trusted: trusted)
     }
+    var showsSearchRows: Bool {
+        !held && trusted && query.contains { !$0.isWhitespace }
+    }
     private var selectedApp: Entry? {
         let rows = results
         return rows.indices.contains(index) ? rows[index] : nil
@@ -77,7 +86,7 @@ final class Deck: ObservableObject {
     var commitFilters: Filters {
         var effective = filters
         // Choosing a row, including the first row, pins an individual window.
-        if windowList != nil { effective.groupApps = false }
+        effective.groupApps = windowList == nil && filters.groupsResults(query: query, trusted: trusted)
         return effective
     }
 
@@ -128,12 +137,7 @@ struct Palette: View {
     @Environment(\.colorScheme) private var scheme
     @FocusState private var editing: Bool
 
-    private func label(_ entry: Entry) -> String {
-        if entry.title.isEmpty || (deck.filters.groupApps && deck.query.isEmpty) { return entry.name }
-        return entry.name + " — " + entry.title
-    }
-
-    private func tile(_ entry: Entry, index: Int) -> some View {
+    private func tile(_ entry: Entry, index: Int, label: String, shortcut: String?) -> some View {
         let selected = deck.index == index
         let side = layout.tile
         let shape = RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)
@@ -148,6 +152,15 @@ struct Palette: View {
                 .frame(width: side, height: side)
                 .background(shape.fill(Color.primary.opacity(selected ? (scheme == .dark ? 0.23 : 0.14) : 0)))
                 .overlay(shape.strokeBorder(Color.primary.opacity(selected ? 0.14 : 0)))
+                .overlay(alignment: .topTrailing) {
+                    if let shortcut {
+                        Text(shortcut).font(.system(size: 12, weight: .bold))
+                            .padding(.horizontal, 5).frame(minWidth: 21, minHeight: 21)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.18)))
+                            .padding(4)
+                    }
+                }
                 .overlay(alignment: .bottomTrailing) {
                     if entry.minimized {
                         Image(systemName: "minus.circle.fill").symbolRenderingMode(.palette)
@@ -157,7 +170,7 @@ struct Palette: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).focusable(false)
-        .accessibilityLabel(label(entry))
+        .accessibilityLabel(label + (shortcut.map { ", " + $0 } ?? ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -166,7 +179,7 @@ struct Palette: View {
             let bounds = list.layout
             ZStack(alignment: .bottomLeading) {
                 strip.padding(.leading, bounds.stripOrigin.x).padding(.bottom, bounds.stripOrigin.y)
-                WindowRows(list: list, choose: deck.choose)
+                WindowRows(list: list, displays: deck.displays, choose: deck.choose)
                     .padding(.leading, bounds.listFrame.minX)
             }
             .frame(width: bounds.panelFrame.width, height: bounds.panelFrame.height, alignment: .bottomLeading)
@@ -178,6 +191,13 @@ struct Palette: View {
     private var strip: some View {
         let rows = deck.results
         let visible = layout.visible(count: rows.count, selected: deck.anchor)
+        let showTitles = deck.trusted && !deck.filters.groupApps && !deck.showsSearchRows
+        let hints = showTitles ? Entry.hints(for: rows, displays: deck.displays) : [:]
+        func caption(_ index: Int) -> String {
+            let entry = rows[index]
+            let title = showTitles && !entry.title.isEmpty ? " — " + entry.title : ""
+            return entry.name + title + (hints[index].map { " · " + $0 } ?? "")
+        }
         return VStack(spacing: 0) {
             if !deck.held {
                 HStack(spacing: 10) {
@@ -187,17 +207,26 @@ struct Palette: View {
                     if !deck.trusted {
                         Button(NSLocalizedString("Permissions", comment: ""), action: deck.permissions).buttonStyle(.plain)
                     }
+                    if deck.showsSearchRows && rows.count > layout.searchSlots {
+                        WindowCount(count: rows.count, selection: deck.index)
+                    }
                     ZenSettingsButton(action: deck.settings)
-                }.font(.system(size: 16)).padding(.horizontal, 22).frame(height: 45)
+                }.font(.system(size: 16)).padding(.horizontal, 22).frame(height: StripLayout.searchHeader - 1)
                 Divider().frame(height: 1)
             }
             if rows.isEmpty {
                 Text(deck.query.isEmpty ? NSLocalizedString("No apps to switch to", comment: "") : NSLocalizedString("No matches", comment: ""))
                     .frame(maxHeight: .infinity)
+            } else if deck.showsSearchRows {
+                let range = layout.searchRange(count: rows.count, anchor: deck.anchor)
+                ResultRows(rows: rows, visible: range, selected: deck.index, displays: deck.displays,
+                           searching: true, choose: deck.choose)
+                    .frame(maxHeight: .infinity, alignment: .top)
             } else {
                 HStack(spacing: layout.gap) {
                     ForEach(visible, id: \.self) { index in
-                        tile(rows[index], index: index)
+                        let entry = rows[index]
+                        tile(entry, index: index, label: caption(index), shortcut: deck.shortcut(for: entry))
                     }
                 }
                 .padding(.top, layout.topInset)
@@ -211,7 +240,7 @@ struct Palette: View {
                 HStack(spacing: 8) {
                     if rows.indices.contains(deck.index) {
                         let app = rows[deck.index]
-                        Text(label(app))
+                        Text(caption(deck.index))
                             .font(.system(size: 16, weight: .medium))
                             .lineLimit(1).truncationMode(.middle)
                         let count = deck.windowList?.rows.count ?? deck.eligibleWindows(for: app).count

@@ -100,12 +100,16 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             case 48: self.deck.move(event.modifierFlags.contains(.shift) ? -1 : 1)
             case 49 where self.deck.held && !self.deck.commandHeld: self.stopHolding()
             case 44 where self.deck.held: self.stopHolding()
-            case 46 where event.modifierFlags.contains(.command):
-                let item = self.deck.selected
-                self.dismiss()
-                if ZenPermissions.live.isTrusted { item?.toggleMinimize() }
-                self.lastScan = .distantPast
-            default: return self.deck.held ? nil : event
+            default:
+                switch AppLetters.action(for: event, held: self.deck.held) {
+                case .minimize:
+                    let item = self.deck.selected
+                    self.dismiss()
+                    if ZenPermissions.live.isTrusted { item?.toggleMinimize() }
+                    self.lastScan = .distantPast
+                case .select(let letter): self.deck.jump(to: letter)
+                case nil: return self.deck.held ? nil : event
+                }
             }
             return nil
         }
@@ -329,6 +333,9 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         deck.filters = preferences
+        deck.displays = requested.trusted ? NSScreen.screens.map {
+            WindowDisplay(name: $0.localizedName, frame: $0.accessibilityFrame)
+        } : []
         if defaults.bool(forKey: "currentScreen") {
             deck.filters.screen = screen?.accessibilityFrame
         }

@@ -205,3 +205,130 @@ final class WindowListTests: XCTestCase {
         }
     }
 }
+
+extension WindowListTests {
+    @MainActor func testLetterPickerAndHeldJumpRespectFilters() throws {
+        _ = NSApplication.shared
+        let deck = fixture()
+        var rule = AppRule(name: "Browser")
+        rule.letter = "B"
+        deck.filters.rules["test.Browser"] = rule
+        let picker = AppLetters.picker(for: "test.Browser", rules: deck.filters.rules)
+        XCTAssertEqual(picker.selectedItem?.representedObject as? String, "B")
+        let other = AppLetters.picker(for: "test.Files", rules: deck.filters.rules)
+        XCTAssertNil(other.selectedItem?.representedObject)
+        XCTAssertEqual(other.itemArray.first { $0.representedObject as? String == "B" }?.isEnabled, false)
+        deck.select(0)
+        XCTAssertFalse(deck.jump(to: "X"))
+        XCTAssertTrue(deck.jump(to: "B"))
+        let entry = try XCTUnwrap(deck.selected)
+        XCTAssertEqual(entry.title, "Project plan")
+        XCTAssertEqual(deck.shortcut(for: entry), "B")
+        deck.moveVertical(1)
+        XCTAssertTrue(deck.jump(to: "B"))
+        XCTAssertNil(deck.windowList)
+        deck.filters.rules["test.Browser"]?.letter = "M"
+        XCTAssertEqual(deck.shortcut(for: entry), "⇧M")
+        deck.commandHeld = false
+        XCTAssertEqual(deck.shortcut(for: entry), "M")
+        deck.select(0)
+        deck.held = false
+        XCTAssertNil(deck.shortcut(for: entry))
+        XCTAssertFalse(deck.jump(to: "M"))
+        deck.held = true
+        deck.filters.excluded["test.Browser"] = "Browser"
+        XCTAssertFalse(deck.jump(to: "M"))
+        XCTAssertEqual(deck.index, 0)
+    }
+
+    @MainActor func testSearchRowsScrollHoverAndClear() throws {
+        var pointer = NSPoint.zero
+        let deck = fixture { pointer }
+        deck.held = false
+        let layout = StripLayout(count: 3, screenWidth: 1280, searching: true, iconSize: .small)
+        deck.layout = layout
+        deck.query = "Browser"
+        XCTAssertTrue(deck.showsSearchRows)
+        XCTAssertEqual(deck.results.count, 4)
+        XCTAssertFalse(deck.commitFilters.groupApps)
+        deck.moveVertical(-1)
+        XCTAssertEqual(deck.index, 3)
+        let range = layout.searchRange(count: deck.results.count, anchor: deck.anchor)
+        XCTAssertTrue(range.contains(3))
+        let point = CGPoint(x: 40, y: layout.size.height - 66)
+        pointer.x += 12
+        deck.hover(at: point)
+        XCTAssertEqual(deck.index, range.lowerBound)
+        XCTAssertEqual(deck.anchor, 3)
+        XCTAssertNil(layout.searchHit(CGPoint(x: 35, y: layout.size.height - 10), visible: range))
+        deck.query = "rc"
+        XCTAssertEqual(deck.selected?.title, "Release checklist")
+        deck.query = ""
+        XCTAssertEqual(deck.results.count, 3)
+        XCTAssertTrue(deck.commitFilters.groupApps)
+        XCTAssertFalse(deck.showsSearchRows)
+    }
+
+    @MainActor func testDuplicateTitlesAndSearchRenders() throws {
+        _ = NSApplication.shared
+        let deck = fixture()
+        let left = CGRect(x: -900, y: 0, width: 900, height: 800)
+        let right = CGRect(x: 0, y: 0, width: 1200, height: 900)
+        deck.displays = [WindowDisplay(name: "Studio", frame: left), WindowDisplay(name: "Built-in", frame: right)]
+        deck.entries[2].title = "Project plan"
+        deck.entries[4].title = "Project plan"
+        deck.entries[2].bounds = left
+        deck.entries[4].bounds = right
+        let rows = deck.eligibleWindows(for: try XCTUnwrap(deck.selected))
+        XCTAssertEqual(Entry.hints(for: rows, displays: deck.displays), [0: "Studio", 1: "Built-in"])
+        XCTAssertEqual(Entry.hints(for: rows, displays: []), [0: "#1", 1: "#2"])
+        var same = rows
+        same[1].bounds = left
+        XCTAssertEqual(Entry.hints(for: same, displays: deck.displays), [0: "Studio #1", 1: "Studio #2"])
+        XCTAssertTrue(Entry.hints(for: [rows[0], deck.entries[0]], displays: deck.displays).isEmpty)
+        var rule = AppRule(name: "Browser")
+        rule.letter = "B"
+        deck.filters.rules["test.Browser"] = rule
+        deck.moveVertical(1)
+        for searching in [false, true] {
+            if searching {
+                deck.held = false
+                deck.query = "pp"
+                deck.layout = StripLayout(count: 3, screenWidth: 1280, searching: true)
+                XCTAssertEqual(deck.results.count, 2)
+            }
+            let layout = try XCTUnwrap(deck.layout)
+            for dark in [false, true] {
+                let png = try ZenSnapshot.render(Palette(deck: deck, layout: layout), dark: dark)
+                let bitmap = try XCTUnwrap(NSBitmapImageRep(data: png))
+                XCTAssertEqual(bitmap.pixelsHigh, Int((deck.windowList?.layout.panelFrame.height ?? layout.size.height) * 2))
+                if let path = ProcessInfo.processInfo.environment["ZEN_SNAPSHOT_OUTPUT"], !path.isEmpty {
+                    let directory = URL(fileURLWithPath: path, isDirectory: true)
+                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                    let name = (searching ? "search" : "letters") + (dark ? "-dark.png" : "-light.png")
+                    try png.write(to: directory.appendingPathComponent(name))
+                }
+            }
+        }
+    }
+}
+
+extension WindowListTests {
+    @MainActor func testLetterEventsUseLayoutAndLeaveSearchAndMinimizeAlone() throws {
+        func action(_ code: UInt16, _ input: String, flags: NSEvent.ModifierFlags = .command,
+                    held: Bool = true, repeating: Bool = false) throws -> AppLetters.Action? {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                timestamp: 0, windowNumber: 0, context: nil, characters: input,
+                charactersIgnoringModifiers: input, isARepeat: repeating, keyCode: code))
+            return AppLetters.action(for: event, held: held)
+        }
+        XCTAssertEqual(try action(46, "m"), .minimize)
+        XCTAssertEqual(try action(46, "M", flags: [.command, .shift]), .select("M"))
+        XCTAssertEqual(try action(46, "m", flags: [.control, .option]), .select("M"))
+        XCTAssertEqual(try action(46, "a"), .select("A"))
+        XCTAssertEqual(try action(8, "\u{314A}"), .select("C"))
+        XCTAssertNil(try action(8, "c", held: false))
+        XCTAssertNil(try action(8, "c", flags: [], held: false))
+        XCTAssertNil(try action(8, "c", repeating: true))
+    }
+}

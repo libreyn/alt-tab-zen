@@ -20,6 +20,17 @@ struct Entry: SwitchTarget {
     var name: String { app.localizedName ?? "App" }
     var pid: pid_t { app.processIdentifier }
 
+    static func duplicateTitles(in rows: [Entry]) -> [[Int]] {
+        struct Key: Hashable {
+            let appID: String
+            let title: String
+        }
+        let groups = Dictionary(grouping: rows.indices.filter { rows[$0].hasWindow }) { index in
+            Key(appID: rows[index].appID, title: rows[index].title)
+        }
+        return groups.values.filter { $0.count > 1 }
+    }
+
     func checkedForFocus(filters: Filters, query: String, visible: VisibleWindows?) -> Entry? {
         guard !app.isTerminated else { return nil }
         guard let window else { return self }
@@ -125,6 +136,14 @@ final class Inventory {
             }
             if rows.count == start {
                 rows.append(Entry(app: app, window: nil, title: "", minimized: false))
+            }
+        }
+        // Read extra AX geometry only for duplicate titles, off the main thread.
+        if trusted && !locate && !visibleOnly {
+            for group in Entry.duplicateTitles(in: rows) {
+                for index in group {
+                    if let window = rows[index].window { rows[index].bounds = ZenAX.frame(window) }
+                }
             }
         }
         func rank(_ row: Entry) -> Int {

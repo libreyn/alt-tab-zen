@@ -147,7 +147,7 @@ extension FilterTests {
                     f.hideMinimized = minimized
                     f.hideHidden = hidden
                     let actual = f.results(items,query:"Meeting",trusted:true)
-                    XCTAssertEqual(actual.count, (grouped || minimized ? 1 : 2) + (hidden ? 0 : 1))
+                    XCTAssertEqual(actual.count, (minimized ? 1 : 2) + (hidden ? 0 : 1))
                     f.excluded["Docs"] = "Docs"
                     XCTAssertTrue(f.results(items,query:"docs",trusted:true).isEmpty)
                 }
@@ -185,7 +185,7 @@ extension FilterTests {
                                          query:"", trusted:true) { $0.title == "Draft" ? nil : $0 })
     }
 
-    func testClosedWindowReplacementRespectsTitleSearchAndRules() {
+    func testSearchSelectionDoesNotRedirectToAnotherMatchingDocument() {
         var filters = Filters()
         var rule = AppRule(name:"A")
         rule.titleContains = "skip"
@@ -195,7 +195,11 @@ extension FilterTests {
         let next = filters.focusTarget(picked, siblings:siblings, query:"doc",trusted:true) {
             $0.title == picked.title ? nil : $0
         }
-        XCTAssertEqual(next?.title, "Doc 3")
+        XCTAssertNil(next)
+        let fallback = filters.focusTarget(picked, siblings: Array(siblings.dropFirst()), query: "", trusted: true) {
+            $0.title == picked.title ? nil : $0
+        }
+        XCTAssertEqual(fallback?.title, "Doc 3")
     }
 
     func testMinimizedPolicyIsPreservedAtCommit() {
@@ -217,5 +221,41 @@ extension FilterTests {
         })
         let basic = Item(appID:"A",hasWindow:false)
         XCTAssertNotNil(Filters().focusTarget(basic,siblings:[],query:"",trusted:false) { $0 })
+    }
+}
+
+extension FilterTests {
+    func testLettersSurviveRoundTripAndOldRulesStillDecode() throws {
+        let old = """
+        {"name":"Editor","skipWindowless":false,"skipFullscreen":true,"titleContains":"Draft",
+         "pauseShortcuts":false,"pauseFullscreen":false}
+        """
+        var rule = try JSONDecoder().decode(AppRule.self, from: Data(old.utf8))
+        XCTAssertNil(rule.letter)
+        XCTAssertTrue(rule.skipFullscreen)
+        rule.letter = "E"
+        XCTAssertEqual(try JSONDecoder().decode(AppRule.self, from: JSONEncoder().encode(rule)), rule)
+    }
+
+    func testInitialsAreSecondaryWithinEachVisibilityTier() {
+        let data = [Item(appID: "Google Chrome", title: "Project Plan"),
+                    Item(appID: "Google Chrome", title: "Project Profile"),
+                    Item(appID: "GC", title: "Other", minimized: true),
+                    Item(appID: "GCC", title: "Compiler")]
+        var filters = Filters()
+        filters.hideMinimized = false
+        filters.minimizedLast = true
+        XCTAssertEqual(filters.results(data, query: "Gc", trusted: true).map(\.title),
+                       ["Compiler", "Project Plan", "Project Profile", "Other"])
+        XCTAssertEqual(filters.results(data, query: "gc pp", trusted: true).map(\.title),
+                       ["Project Plan", "Project Profile"])
+        XCTAssertEqual(filters.results(data, query: "gc", trusted: false).count, 3)
+        XCTAssertTrue(filters.results(data, query: "pp", trusted: false).isEmpty)
+        XCTAssertEqual(filters.results(data, query: " \t ", trusted: true).count, 3)
+        XCTAssertTrue(filters.results(data, query: "cp", trusted: true).isEmpty)
+        XCTAssertTrue(Selection.matches("Visual Studio Code", query: "vs"))
+        XCTAssertTrue(Selection.matches("Visual Studio Code", query: "VSC"))
+        XCTAssertTrue(Selection.matches("ZenTarget Release-checklist", query: "zt rc"))
+        XCTAssertFalse(Selection.matches("Visual Studio Code", query: "vdo"))
     }
 }

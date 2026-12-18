@@ -65,6 +65,8 @@ Left-click the status icon and confirm app search opens. Press Escape without se
 | ATZ-007 | Full | Current app window selection and the alternate shortcut | [Selection](CoreTests/SelectionTests.swift) |
 | ATZ-008 | Full | Settings preview and display filtering | [Strip layout](CoreTests/StripTests.swift) |
 | ATZ-009 | Smoke | Expand an app and switch to an individual window | [Window list](SettingsTests/WindowListTests.swift), [Layout](CoreTests/WindowListLayoutTests.swift) |
+| ATZ-010 | Full | Assign, use and clear a switcher letter | [Picker and jump](SettingsTests/WindowListTests.swift) |
+| ATZ-011 | Full | Recognize duplicate titles across displays | [Duplicate labels](SettingsTests/WindowListTests.swift) |
 
 ## 4. Run the cases
 
@@ -86,11 +88,11 @@ Require exit 0 and both `Kept minimized: true` and `focused sibling: true`. A va
 
 ### ATZ-003 · Group and search
 
-Left-click the AltTabZen icon to open **Search All Apps**. Search for `ZenTarget` and expect exactly one button. Search for `ZenEmpty` and expect no match. Search for `ZenTarget check 1` and press Return only if the selected label identifies that fixture. The panel must close and window 1 must become main. Repeat with `ZenTarget check 2`. Record both resulting window numbers.
+Left-click the AltTabZen icon to open **Search All Apps**. With an empty query, expect one ZenTarget icon. Type ZenTarget and expect two rows with separate titles. Repeat with the initials “zt wc” and verify both target rows. Clear the query and verify the single icon returns. Search for `ZenEmpty` and expect no match. Search for `ZenTarget check 1` and press Return only if the selected label identifies that fixture. The panel must close and window 1 must become main. Repeat with `ZenTarget check 2`. Record both resulting window numbers.
 
 ### ATZ-004 · Move the pointer between icons
 
-Open **Search All Apps** and search for `Window check`. Locate ZenStart and ZenTarget by their labels. Press Down and Up to move and return. Move the pointer through several points inside the other tile, ending at its center. Alternate between the two fixtures three times. Each move must select the tile under the pointer within one second without scrolling it away. Record each hit and press Escape. An external pointer movement invalidates that attempt.
+Open **Search All Apps** and search for `Window check`. Locate ZenStart and ZenTarget by their labels. Press Down and Up to move and return. Move the pointer through several points inside the other row, ending at its center. Alternate between the two fixtures three times. Each move must select the row under the pointer within one second without scrolling it away. Record each hit and press Escape. An external pointer movement invalidates that attempt.
 
 ### ATZ-005 · Remove and restore minimized windows
 
@@ -116,6 +118,16 @@ Open **Settings** and confirm it starts on **Switcher**. Compare **Small** and *
 2. Press Down. Both fixture titles should appear below the strip with window 1 selected. Press Up to wrap to window 2, then Down to wrap back. Press Down again. Verify that window 2 is selected while ZenStart retains focus. Release Command and verify window 2 becomes main within two seconds.
 3. Return to ZenStart and reopen the ZenTarget list. Press Shift-Tab. Verify the list closes and ZenStart is selected. Down must keep its single window selected without a badge or list. Tab back to ZenTarget, press Down and then Escape. Release Command and verify the whole panel closed without moving focus.
 4. With minimized windows excluded, minimize window 1 before opening the switcher. Verify Down on ZenTarget leaves window 2 selected with no badge. Restore both windows and reopen the list from ZenStart. Minimize the selected fixture window through its Accessibility attribute while Command is held. Release Command. Verify ZenStart retains focus and the selected window stays minimized. Restore both fixtures. ATZ-002 checks the separate grouped fallback.
+
+### ATZ-010 · Assign a letter
+
+1. Record the original ZenTarget rule. Open App Rules → ZenTarget. Choose an unused switcher letter such as T and save. In the ZenStart rule verify the same letter is unavailable, then cancel.
+2. With ZenStart in front, hold Command-Tab, select a different app and press the assigned letter. ZenTarget must be selected within one second. Press Down and verify both titles, then Escape and release Command. ZenStart must retain focus.
+3. Repeat with Control-Option-Tab and release Option on ZenTarget. Check the activated app. Open search and type the assigned letter. It must enter the field normally. Set the letter to None, verify the badge disappears, then restore the original rule.
+
+### ATZ-011 · Distinguish matching titles
+
+In a disposable test app, open two windows with the same title, one per display. If unavailable mark this case BLOCKED. With display filtering off, verify display names in both the expanded list and title search. Move both windows onto one display. After a rescan the next list should distinguish them by number. Close one and confirm the extra label disappears. Cancel with Escape and close only the test windows. Use synthetic titles for evidence.
 
 ## 5. Clean up
 
