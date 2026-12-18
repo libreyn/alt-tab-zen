@@ -11,7 +11,7 @@ extension Entry {
         var hints = [Int: String]()
         for group in duplicateTitles(in: rows) {
             let names = group.map { index -> String in
-                guard let bounds = rows[index].bounds, !bounds.isEmpty else { return "" }
+                guard displays.count > 1, let bounds = rows[index].bounds, !bounds.isEmpty else { return "" }
                 let center = CGPoint(x: bounds.midX, y: bounds.midY)
                 let matches = displays.filter { $0.frame.contains(center) }
                 guard matches.count == 1, let display = matches.first else { return "" }

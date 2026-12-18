@@ -282,8 +282,11 @@ extension WindowListTests {
         let rows = deck.eligibleWindows(for: try XCTUnwrap(deck.selected))
         XCTAssertEqual(Entry.hints(for: rows, displays: deck.displays), [0: "Studio", 1: "Built-in"])
         XCTAssertEqual(Entry.hints(for: rows, displays: []), [0: "#1", 1: "#2"])
+        let only = [WindowDisplay(name: "Built-in Retina Display", frame: right)]
+        XCTAssertEqual(Entry.hints(for: rows, displays: only), [0: "#1", 1: "#2"])
         var same = rows
         same[1].bounds = left
+        XCTAssertEqual(Entry.hints(for: same, displays: [deck.displays[0]]), [0: "#1", 1: "#2"])
         XCTAssertEqual(Entry.hints(for: same, displays: deck.displays), [0: "Studio #1", 1: "Studio #2"])
         XCTAssertTrue(Entry.hints(for: [rows[0], deck.entries[0]], displays: deck.displays).isEmpty)
         var rule = AppRule(name: "Browser")
@@ -314,6 +317,30 @@ extension WindowListTests {
 }
 
 extension WindowListTests {
+    @MainActor func testAlternateLettersOnlyApplyToEligibleAppsDuringOptionCycling() {
+        let deck = fixture()
+        var rule = AppRule(name: "Browser")
+        rule.letter = "T"
+        deck.filters.rules["test.Browser"] = rule
+        XCTAssertTrue(deck.alternateLetters.isEmpty)
+        deck.commandHeld = false
+        XCTAssertEqual(deck.alternateLetters, ["T"])
+        deck.filters.groupApps = false
+        XCTAssertEqual(deck.alternateLetters, ["T"])
+        deck.filters.excluded["test.Browser"] = "Browser"
+        XCTAssertTrue(deck.alternateLetters.isEmpty)
+        deck.filters.excluded.removeAll()
+        deck.held = false
+        XCTAssertTrue(deck.alternateLetters.isEmpty)
+    }
+
+    @MainActor func testAlternateBindingsKeepTabIDsSeparate() {
+        XCTAssertTrue(AppLetters.alternateKeys(for: []).isEmpty)
+        let bindings = AppLetters.alternateKeys(for: ["T", "J"])
+        XCTAssertEqual(Set(bindings.values.map { $0.letter }), ["T", "J"])
+        XCTAssertTrue(bindings.keys.allSatisfy { $0 > 2 })
+    }
+
     @MainActor func testLetterEventsUseLayoutAndLeaveSearchAndMinimizeAlone() throws {
         func action(_ code: UInt16, _ input: String, flags: NSEvent.ModifierFlags = .command,
                     held: Bool = true, repeating: Bool = false) throws -> AppLetters.Action? {

@@ -123,11 +123,12 @@ Open **Settings** and confirm it starts on **Switcher**. Compare **Small** and *
 
 1. Record the original ZenTarget rule. Open App Rules → ZenTarget. Choose an unused switcher letter such as T and save. In the ZenStart rule verify the same letter is unavailable, then cancel.
 2. With ZenStart in front, hold Command-Tab, select a different app and press the assigned letter. ZenTarget must be selected within one second. Press Down and verify both titles, then Escape and release Command. ZenStart must retain focus.
-3. Repeat with Control-Option-Tab and release Option on ZenTarget. Check the activated app. Open search and type the assigned letter. It must enter the field normally. Set the letter to None, verify the badge disappears, then restore the original rule.
+3. Hold Control and Option and press Tab until ZenStart is selected. Keep **both** modifiers held. Press the assigned letter and verify the highlight moves to ZenTarget within one second. Release Option and confirm the frontmost app, then release Control. Repeat with a different assigned letter. Record the input source and each result.
+4. Repeat with Control released before pressing the letter, keeping Option down. Confirm the same destination. While cycling, try a letter with no assignment and confirm the selection stays put. Escape cancels. Open search and type the assigned letter. It must enter the field normally. Set the letter to None, verify the badge disappears, then restore the original rule.
 
 ### ATZ-011 · Distinguish matching titles
 
-In a disposable test app, open two windows with the same title, one per display. If unavailable mark this case BLOCKED. With display filtering off, verify display names in both the expanded list and title search. Move both windows onto one display. After a rescan the next list should distinguish them by number. Close one and confirm the extra label disappears. Cancel with Escape and close only the test windows. Use synthetic titles for evidence.
+On a single display, open two disposable windows with the same title in one app. Check that both the expanded list and search show only #1 and #2 beside the titles. Close one and check the number disappears after a rescan. For the multi-display check, open two such windows, one per display. If a second display is unavailable mark only that check BLOCKED. With display filtering off, verify display names in both the expanded list and title search. Move both windows onto one display. After a rescan the next list should distinguish them by number. Close one and confirm the extra label disappears. Cancel with Escape and close only the test windows. Use synthetic titles for evidence.
 
 ## 5. Clean up
 

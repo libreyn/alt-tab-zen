@@ -94,7 +94,7 @@ Right-click the menu bar icon and choose **Settings…**. Settings always opens 
 - **Launch at login** registers the installed app with macOS. If approval is pending, choose **Approve in Login Items…**.
 - The switcher follows the system appearance. **Icon size** offers Automatic, Small, Medium and Large. Automatic shrinks icons to fit more apps.
 - **Minimized windows** and **Hidden apps** each offer Show, Show last and Exclude. An ordinary matching window takes priority over a deferred one when grouping.
-- **App Rules → an app → Switcher letter** assigns an optional A–Z shortcut. Choose **None** to clear it. Letters already assigned to another app are unavailable. During ⌘Tab or ⌃⌥Tab, press the letter shown on the icon to jump to the first eligible result for that app. Use Shift-M during ⌘Tab to preserve ⌘M for minimization. Letters never launch apps or intercept typing outside the held switcher.
+- **App Rules → an app → Switcher letter** assigns an optional A–Z shortcut. Choose **None** to clear it. Letters already assigned to another app are unavailable. During ⌘Tab or ⌃⌥Tab, press the letter shown on the icon to jump to the first eligible result for that app. Use Shift-M during ⌘Tab to preserve ⌘M for minimization. During ⌃⌥Tab you can keep both modifiers down or release Control first. AltTabZen temporarily registers Control-Option combinations only for assigned apps in the current list and removes them on search or dismissal. If another utility owns a combination, release Control and keep Option held. Letters never launch apps or intercept typing outside the held switcher.
 - **App rules** lets you exclude full-screen windows, apps without windows, or windows matching a case-insensitive title fragment per app. You can also pause both shortcuts while the app is active or in full screen. Reset clears that app’s rule. Global exclusions still apply.
 - **Only on display under pointer** checks the window center. **Only windows on visible desktops** matches on-screen windows by process and bounds. This excludes hidden and minimized windows and can confuse identically positioned windows from the same app on different desktops. Both filters omit windows with unknown geometry.
 
@@ -108,7 +108,7 @@ With Accessibility enabled, AltTabZen handles Command + Tab and Command + Shift 
 
 Type to list every matching window, including multiple windows of one app. Clear the search to return to your usual grouping. With Accessibility off, only app names are searched. Each space-separated token must match the app name or window title. Literal matches come before initials such as “vs” for Visual Studio Code or “gc” for Google Chrome within each priority group. **Show last** still takes precedence. Search does not save queries or learn from past selections.
 
-Repeated window titles within one app show the display containing the window center. When a display is unknown or names coincide, a number distinguishes the windows in the current results. This number is not a desktop identifier.
+On one display, identical window titles in the same app show only a number such as **#1** or **#2**. On multiple displays, the label shows the display containing the window center. A number distinguishes unknown or repeated display names. This number is not a desktop identifier.
 
 The hotkeys leave Option + Tab available for other utilities. If registration fails, the menu displays a conflict warning and search remains available.
 

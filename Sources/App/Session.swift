@@ -14,6 +14,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
     let defaults: UserDefaults
     private var refreshTimer: Timer?
     private var handler: ZenHotKeyHandler?
+    private var letterKeys = [UInt32: (key: ZenShortcut, letter: String)]()
     private var active = false
     private var standalone: Bool { environment?.standalone ?? true }
     var smoke: Bool { standalone && CommandLine.arguments.contains("--smoke") }
@@ -192,6 +193,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         if full { lastScan = Date() }
         scanning = true
         let inventory = self.inventory
+        let multipleDisplays = NSScreen.screens.count > 1
         queue.async { [self] in
             let focusChanged = frontPID.map { inventory.observe($0, trusted: trusted) } ?? false
             let fullscreen = frontPID != nil && inventory.focusedFullscreen
@@ -204,7 +206,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                 }
             }
             let list = (full || focusChanged)
-                ? inventory.scan(trusted: trusted, locate: scan.locate, visibleOnly: scan.visibleOnly) : nil
+                ? inventory.scan(trusted: trusted, locate: scan.locate, visibleOnly: scan.visibleOnly,
+                                 multipleDisplays: multipleDisplays) : nil
             DispatchQueue.main.async {
                 guard self.active else { return }
                 self.scanning = false
@@ -226,6 +229,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                             active: rows.firstIndex { $0.pid == request.pid },
                             backwards: request.backwards, count: rows.count) : 0)
                         self.installPalette()
+                        self.bindAlternateLetters()
                     }
                 }
                 if !self.panel.isVisible { self.deck.trusted = trusted }
@@ -265,9 +269,27 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
 
     func registerKeys() {
         handler = ZenHotKeyHandler(signature: 0x41545A31) { [weak self] id in
-            self?.cycle(backwards: id == 2)
+            guard let self else { return }
+            if id == 1 || id == 2 {
+                self.cycle(backwards: id == 2)
+            } else if self.panel.isKeyWindow, let binding = self.letterKeys[id] {
+                self.deck.jump(to: binding.letter)
+            }
         }
         bindKeys()
+    }
+
+    // Some Control-Option chords never reach the nonactivating panel's local
+    // key monitor. Register just the visible session's assigned letters.
+    private func bindAlternateLetters() {
+        letterKeys.removeAll()
+        guard handler != nil, panel.isKeyWindow else { return }
+        for (id, binding) in AppLetters.alternateKeys(for: deck.alternateLetters) {
+            if let key = ZenShortcut(keyCode: binding.code, modifiers: UInt32(controlKey | optionKey),
+                                     signature: 0x41545A31, id: id) {
+                letterKeys[id] = (key, binding.letter)
+            }
+        }
     }
 
     private func bindKeys() {
@@ -350,6 +372,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         deck.displayFrame = screen?.visibleFrame ?? .zero
         installPalette()
         panel.makeKeyAndOrderFront(nil)
+        bindAlternateLetters()
         if held {
             release = Timer.scheduledTimer(withTimeInterval: 0.025, repeats: true) { [weak self] _ in
                 guard let self, !NSEvent.modifierFlags.contains(modifier) else { return }
@@ -370,6 +393,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
     }
 
     func stopHolding() {
+        letterKeys.removeAll()
         release?.invalidate()
         release = nil
         deck.held = false
@@ -377,6 +401,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         installPalette()
     }
     func dismiss() {
+        letterKeys.removeAll()
         pendingSelection = nil
         release?.invalidate()
         release = nil

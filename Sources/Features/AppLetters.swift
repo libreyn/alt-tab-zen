@@ -45,6 +45,21 @@ enum AppLetters {
         return ansi[event.keyCode]
     }
 
+    // Resolve the current layout without posting an event. Shortcut IDs 1 and 2
+    // are reserved for the two directions of Control-Option-Tab.
+    static func alternateKeys(for letters: Set<String>) -> [UInt32: (code: Int, letter: String)] {
+        guard !letters.isEmpty else { return [:] }
+        var bindings = [UInt32: (code: Int, letter: String)]()
+        for code in ansi.keys {
+            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true) else { continue }
+            event.flags = []
+            guard let key = NSEvent(cgEvent: event), let value = letter(for: key), letters.contains(value)
+            else { continue }
+            bindings[UInt32(code) + 3] = (Int(code), value)
+        }
+        return bindings
+    }
+
     private static let ansi: [UInt16: String] = [
         0: "A", 1: "S", 2: "D", 3: "F", 4: "H", 5: "G", 6: "Z", 7: "X", 8: "C", 9: "V",
         11: "B", 12: "Q", 13: "W", 14: "E", 15: "R", 16: "Y", 17: "T", 31: "O", 32: "U",
@@ -53,6 +68,11 @@ enum AppLetters {
 }
 
 extension Deck {
+    var alternateLetters: Set<String> {
+        guard held, !commandHeld, filters.rules.values.contains(where: { $0.letter != nil }) else { return [] }
+        return Set(results.compactMap { filters.rules[$0.appID]?.letter })
+    }
+
     func shortcut(for entry: Entry) -> String? {
         guard held, let letter = filters.rules[entry.appID]?.letter else { return nil }
         return commandHeld && letter == "M" ? "⇧M" : letter

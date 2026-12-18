@@ -111,7 +111,7 @@ final class Inventory {
         return true
     }
 
-    func scan(trusted: Bool, locate: Bool, visibleOnly: Bool) -> [Entry] {
+    func scan(trusted: Bool, locate: Bool, visibleOnly: Bool, multipleDisplays: Bool) -> [Entry] {
         // Obtain the live objects on the scan queue only when a scan is needed.
         let apps = NSWorkspace.shared.runningApplications.filter {
             $0.activationPolicy == .regular && !$0.isTerminated && $0 != .current
@@ -139,7 +139,7 @@ final class Inventory {
             }
         }
         // Read extra AX geometry only for duplicate titles, off the main thread.
-        if trusted && !locate && !visibleOnly {
+        if trusted && multipleDisplays && !locate && !visibleOnly {
             for group in Entry.duplicateTitles(in: rows) {
                 for index in group {
                     if let window = rows[index].window { rows[index].bounds = ZenAX.frame(window) }
