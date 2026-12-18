@@ -5,16 +5,17 @@ enum AppLetters {
     static let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)
 
     // The menu disables a letter in use instead of silently taking it away.
-    static func picker(for id: String, rules: [String: AppRule]) -> NSPopUpButton {
+    static func picker(for id: String, rules: [String: AppRule], reserved: Set<String> = []) -> NSPopUpButton {
         let popup = NSPopUpButton()
         popup.autoenablesItems = false
         popup.addItem(withTitle: "None")
         for letter in alphabet {
             let other = rules.first { $0.key != id && $0.value.letter == letter }
             let label = letter == "M" ? "M (Shift-M during ⌘Tab)" : letter
-            popup.addItem(withTitle: label + (other.map { " — " + $0.value.name } ?? ""))
+            let owner = reserved.contains(letter) ? "Switcher shortcut" : other?.value.name
+            popup.addItem(withTitle: label + (owner.map { " — " + $0 } ?? ""))
             popup.lastItem?.representedObject = letter
-            popup.lastItem?.isEnabled = other == nil
+            popup.lastItem?.isEnabled = owner == nil
             if rules[id]?.letter == letter { popup.selectItem(at: popup.numberOfItems - 1) }
         }
         popup.setAccessibilityLabel("Switcher letter")
@@ -38,7 +39,7 @@ enum AppLetters {
 
     // Prefer the active Latin layout. For non-Latin input sources use the
     // physical ANSI letter position, without changing the user's input source.
-    private static func letter(for event: NSEvent) -> String? {
+    static func letter(for event: NSEvent) -> String? {
         if let text = event.charactersIgnoringModifiers?.uppercased(), alphabet.contains(text) {
             return text
         }
@@ -46,7 +47,7 @@ enum AppLetters {
     }
 
     // Resolve the current layout without posting an event. Shortcut IDs 1 and 2
-    // are reserved for the two directions of Control-Option-Tab.
+    // are reserved for the two directions of the alternate shortcut.
     static func alternateKeys(for letters: Set<String>) -> [UInt32: (code: Int, letter: String)] {
         guard !letters.isEmpty else { return [:] }
         var bindings = [UInt32: (code: Int, letter: String)]()

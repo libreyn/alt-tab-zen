@@ -2,7 +2,7 @@ import AppKit
 import DeckCore
 import XCTest
 import ZenSnapshots
-@testable import AltTabModule
+@testable import SwitchZenModule
 
 // No live window enumeration, permission requests or activation.
 private final class FixtureApp: NSRunningApplication {
@@ -45,7 +45,7 @@ final class WindowListTests: XCTestCase {
         deck.commandHeld = true
         deck.select(1)
         deck.displayFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
-        deck.layout = StripLayout(count: deck.results.count, screenWidth: deck.displayFrame.width, searching: false)
+        deck.layout = StripLayout(count: deck.results.count, screenWidth: deck.displayFrame.width)
         return deck
     }
 
@@ -89,6 +89,21 @@ final class WindowListTests: XCTestCase {
                                y: layout.stripOrigin.y + strip.captionHeight + 10))
         XCTAssertNil(deck.windowList)
         XCTAssertEqual(deck.selected?.name, "Files")
+    }
+
+    @MainActor func testCustomWindowArrowChangesOnlyTheOpeningDirection() {
+        let deck = fixture()
+        deck.windowShortcut = .up
+        deck.moveVertical(1)
+        XCTAssertNil(deck.windowList)
+        XCTAssertEqual(deck.index, 2)
+        deck.select(1)
+        deck.moveVertical(-1)
+        XCTAssertEqual(deck.windowList?.index, 0)
+        deck.moveVertical(1)
+        XCTAssertEqual(deck.windowList?.index, 1)
+        deck.moveVertical(-1)
+        XCTAssertEqual(deck.windowList?.index, 0)
     }
 
     @MainActor func testDownOpensAtRepresentativeAndArrowsWrapInsideTheApp() {
@@ -245,7 +260,7 @@ extension WindowListTests {
         var pointer = NSPoint.zero
         let deck = fixture { pointer }
         deck.held = false
-        let layout = StripLayout(count: 3, screenWidth: 1280, searching: true, iconSize: .small)
+        let layout = StripLayout(count: 3, screenWidth: 1280, iconSize: IconSize(points: 72))
         deck.layout = layout
         deck.query = "Browser"
         XCTAssertTrue(deck.showsSearchRows)
@@ -297,7 +312,7 @@ extension WindowListTests {
             if searching {
                 deck.held = false
                 deck.query = "pp"
-                deck.layout = StripLayout(count: 3, screenWidth: 1280, searching: true)
+                deck.layout = StripLayout(count: 3, screenWidth: 1280)
                 XCTAssertEqual(deck.results.count, 2)
             }
             let layout = try XCTUnwrap(deck.layout)

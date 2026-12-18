@@ -63,10 +63,14 @@ final class Deck: ObservableObject {
     @Published var held = false
     @Published var trusted = false
     var commandHeld = false
+    var cycleFlags: NSEvent.ModifierFlags = .command
+    var searchShortcut: SwitcherKey = .slash
+    var windowShortcut: SwitcherKey = .down
     var filters = Filters()
     var choose: (Entry) -> Void = { _ in }
     var permissions: () -> Void = {}
     var settings: () -> Void = {}
+    var beginSearch: () -> Void = {}
 
     var results: [Entry] {
         filters.results(entries, query: query, trusted: trusted)
@@ -100,26 +104,40 @@ final class Deck: ObservableObject {
         return individual.results(siblings, query: query, trusted: trusted)
     }
 
-    func moveVertical(_ step: Int) {
+    func matches(_ key: SwitcherKey, _ event: NSEvent) -> Bool {
+        guard held, event.keyCode == key.code else { return false }
+        if windowList != nil && (key.code == SwitcherKey.down.code || key.code == SwitcherKey.up.code) {
+            return false
+        }
+        let flags = event.modifierFlags.intersection(SwitcherKey.supported)
+        return flags.subtracting(cycleFlags.subtracting(key.flags)) == key.flags
+    }
+
+    func moveVertical(_ step: Int, allowExpansion: Bool = true) {
         if var list = windowList {
             pointer = mouseLocation()
             list.index = Selection.move(list.index, by: step, count: list.rows.count)
             list.anchor = list.index
             windowList = list
-        } else if step > 0 && canExpand {
-            let apps = results
-            guard let layout, apps.indices.contains(index) else { return }
-            let rows = eligibleWindows(for: apps[index])
-            guard rows.count > 1 else { return }
-            let bounds = WindowListLayout(strip: layout, screen: displayFrame,
-                                          visible: layout.visible(count: apps.count, selected: anchor),
-                                          selected: index, count: rows.count)
-            pointer = mouseLocation()
-            windowList = WindowList(rows: rows, layout: bounds)
-            resize(bounds.panelFrame)
+        } else if allowExpansion, windowShortcut == (step > 0 ? .down : .up) && canExpand {
+            expandWindows()
         } else {
             move(step)
         }
+    }
+
+    func expandWindows() {
+        guard canExpand, windowList == nil else { return }
+        let apps = results
+        guard let layout, apps.indices.contains(index) else { return }
+        let rows = eligibleWindows(for: apps[index])
+        guard rows.count > 1 else { return }
+        let bounds = WindowListLayout(strip: layout, screen: displayFrame,
+                                      visible: layout.visible(count: apps.count, selected: anchor),
+                                      selected: index, count: rows.count)
+        pointer = mouseLocation()
+        windowList = WindowList(rows: rows, layout: bounds)
+        resize(bounds.panelFrame)
     }
 
     func collapse() {
@@ -188,6 +206,42 @@ struct Palette: View {
         }
     }
 
+    private func searchHeader(count: Int) -> some View {
+        let title = deck.trusted ? "Search apps and windows" : "Search apps"
+        return HStack(spacing: 10) {
+            if deck.held {
+                // A button leaves keyboard focus with the switcher until search is requested.
+                Button(action: deck.beginSearch) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass")
+                        Text(title).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(deck.searchShortcut.label).font(.system(size: 13, weight: .medium))
+                            .padding(.horizontal, 4).frame(minWidth: 21, minHeight: 21)
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.secondary.opacity(0.35)))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(.secondary)
+                    .frame(maxHeight: .infinity).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).focusable(false)
+                .accessibilityLabel(title).accessibilityHint("Press \(deck.searchShortcut.name) to search")
+            } else {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(title, text: $deck.query)
+                    .textFieldStyle(.plain).focused($editing).onAppear { editing = true }
+                if !deck.trusted {
+                    Button("Permissions", action: deck.permissions).buttonStyle(.plain)
+                }
+                if deck.showsSearchRows && count > layout.searchSlots {
+                    WindowCount(count: count, selection: deck.index)
+                }
+            }
+            ZenSettingsButton(action: deck.settings)
+        }
+        .font(.system(size: 16)).padding(.horizontal, 22).frame(height: StripLayout.searchHeader - 1)
+    }
+
     private var strip: some View {
         let rows = deck.results
         let visible = layout.visible(count: rows.count, selected: deck.anchor)
@@ -199,19 +253,8 @@ struct Palette: View {
             return entry.name + title + (hints[index].map { " · " + $0 } ?? "")
         }
         return VStack(spacing: 0) {
-            if !deck.held {
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(NSLocalizedString("Search apps and window titles", comment: ""), text: $deck.query)
-                        .textFieldStyle(.plain).focused($editing).onAppear { editing = true }
-                    if !deck.trusted {
-                        Button(NSLocalizedString("Permissions", comment: ""), action: deck.permissions).buttonStyle(.plain)
-                    }
-                    if deck.showsSearchRows && rows.count > layout.searchSlots {
-                        WindowCount(count: rows.count, selection: deck.index)
-                    }
-                    ZenSettingsButton(action: deck.settings)
-                }.font(.system(size: 16)).padding(.horizontal, 22).frame(height: StripLayout.searchHeader - 1)
+            if layout.showsSearchBar {
+                searchHeader(count: rows.count)
                 Divider().frame(height: 1)
             }
             if rows.isEmpty {
@@ -245,7 +288,7 @@ struct Palette: View {
                             .lineLimit(1).truncationMode(.middle)
                         let count = deck.windowList?.rows.count ?? deck.eligibleWindows(for: app).count
                         if count > 1 {
-                            WindowCount(count: count, selection: deck.windowList?.index)
+                            WindowCount(count: count, selection: deck.windowList?.index, shortcut: deck.windowShortcut)
                         }
                     }
                 }

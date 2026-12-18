@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export LC_ALL=C
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-asset="AltTabZen-$version.dmg"
+asset="$(plutil -extract assetPrefix raw ZenApp.json)-$version.dmg"
 case "${1:-release}" in
     release)
         name="release/$asset"
@@ -11,7 +11,7 @@ case "${1:-release}" in
         ;;
     dev)
         name="$asset"
-        cp "dist/dev/AltTabZen-$version-dev.dmg" "dist/$asset"
+        cp "dist/dev/SwitchZen-$version-dev.dmg" "dist/$asset"
         (cd dist && shasum -a 256 "$asset" > "$asset.sha256")
         ;;
     *) echo "Usage: ./sign-release.sh [dev|release]" >&2; exit 2 ;;
@@ -27,7 +27,7 @@ test "$("$tools/generate_keys" --account "$account" -p)" = "$expected"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 cp "dist/$name" "$stage/"
-base="https://github.com/thezensuite/alt-tab-zen/releases/download/v$version"
+base="https://github.com/thezensuite/switch-zen/releases/download/v$version"
 "$tools/generate_appcast" --account "$account" --download-url-prefix "$base/" "$stage"
 grep -Fq "$base/$asset" "$stage/appcast.xml"
 grep -Fq "<sparkle:bundleIdentifier>$bundle</sparkle:bundleIdentifier>" "$stage/appcast.xml"

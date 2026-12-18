@@ -3,7 +3,11 @@ import DeckCore
 
 extension Controller {
     var iconSize: IconSize {
-        IconSize(rawValue: defaults.string(forKey: "iconSize") ?? "") ?? .automatic
+        IconSize(stored: defaults.string(forKey: "iconSize") ?? "automatic")
+    }
+
+    var showsSearchBar: Bool {
+        !deck.held || (defaults.object(forKey: "alwaysShowSearchBar") as? Bool ?? true)
     }
 
     var appRules: [String: AppRule] {
@@ -44,7 +48,8 @@ extension Controller {
         let text = NSTextField(string: rule.titleContains)
         stack.addArrangedSubview(text)
         text.widthAnchor.constraint(equalToConstant: 320).isActive = true
-        let picker = AppLetters.picker(for: id, rules: appRules)
+        let reserved = Set([alternateShortcut, searchShortcut, windowShortcut].map(\.keyName))
+        let picker = AppLetters.picker(for: id, rules: appRules, reserved: reserved)
         let shortcut = NSStackView(views: [NSTextField(labelWithString: "Switcher letter"), picker])
         shortcut.orientation = .horizontal
         stack.addArrangedSubview(shortcut)

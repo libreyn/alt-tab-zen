@@ -1,7 +1,8 @@
 {
-  "product": "AltTabZen",
-  "module": "AltTabModule",
-  "repository": "thezensuite/alt-tab-zen",
+  "product": "SwitchZen",
+  "module": "SwitchZenModule",
+  "repository": "thezensuite/switch-zen",
+  "assetPrefix": "AltTabZen",
   "bundleID": "com.thezensuite.AltTabZen",
   "sparkleSigningAccount": "io.github.chanjeon-dev.AltTabZen",
   "primaryTab": "Switcher",

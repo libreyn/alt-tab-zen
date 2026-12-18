@@ -1,7 +1,7 @@
 import AppKit
 import ZenModule
-import AltTabModule
+import SwitchZenModule
 
 MainActor.assumeIsolated {
-    AltTabModule.runStandalone()
+    SwitchZenModule.runStandalone()
 }

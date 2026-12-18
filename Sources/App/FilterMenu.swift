@@ -22,11 +22,12 @@ extension Controller {
     }
 
     @MainActor func populateStatusMenu(_ menu: NSMenu) {
+        let alternate = alternateShortcut.label
         let caption: String
         if shortcutsPaused { caption = "Shortcuts paused" }
-        else if keys.count != 2 { caption = "Shortcut conflict" }
-        else if useCommandTab && !commandTab.active { caption = "Using ⌃⌥Tab only" }
-        else { caption = useCommandTab ? "⌘Tab   ·   ⌃⌥Tab" : "⌃⌥Tab" }
+        else if keys.isEmpty { caption = "Shortcut conflict" }
+        else if useCommandTab && !commandTab.active { caption = "Using \(alternate) only" }
+        else { caption = useCommandTab ? "⌘Tab   ·   \(alternate)" : alternate }
 
         let header = NSMenuItem()
         let view = NSHostingView(rootView: MenuHeader(caption: caption))
@@ -54,7 +55,7 @@ extension Controller {
         item("Excluded Apps (\(settings.excluded.count))","eye.slash").submenu = sub
         item("App Rules","slider.horizontal.3").submenu = rules
         populateAppMenus(sub, rules, settings)
-        ZenStatusMenu.append(to: menu, product: "AltTabZen", target: self, settings: #selector(openSettings))
+        ZenStatusMenu.append(to: menu, product: "SwitchZen", target: self, settings: #selector(openSettings))
     }
 
     func showAppRules() {
@@ -123,7 +124,7 @@ private struct MenuHeader: View {
         HStack(spacing:10) {
             Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:42,height:42)
             VStack(alignment:.leading,spacing:3) {
-                Text("AltTabZen").font(.headline)
+                Text("SwitchZen").font(.headline)
                 Text(caption).font(.callout).foregroundStyle(.secondary)
             }
             Spacer(minLength:0)

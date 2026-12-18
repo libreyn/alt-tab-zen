@@ -25,12 +25,13 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         defaults = context.defaults
     }
 
-    init(preview: ZenServices) {
+    init(preview: ZenServices, defaults: UserDefaults = .standard) {
         environment = nil
         services = preview
-        defaults = .standard
+        self.defaults = defaults
     }
 
+    weak var recorder: RecordButton?
     var settingsWindow: NSWindow?
     let deck = Deck()
     let panel = ZenPanel()
@@ -43,7 +44,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
     var shortcutsPaused = false
     private var fullscreenPID: pid_t?
     var lastTapAttempt = Date.distantPast
-    let queue = DispatchQueue(label: "com.thezensuite.AltTabZen.inventory", qos: .userInitiated)
+    let queue = DispatchQueue(label: "com.thezensuite.SwitchZen.inventory", qos: .userInitiated)
     var snapshot = [Entry]()
     private var snapshotContext: ScanContext?
     private var pendingSelection: (pid: pid_t?, currentOnly: Bool, backwards: Bool)?
@@ -70,13 +71,15 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             self.panel.invalidateShadow()
         }
         deck.permissions = { [weak self] in self?.permissions() }
+        deck.beginSearch = { [weak self] in self?.stopHolding() }
         deck.settings = { [weak self] in self?.openSettings() }
         if standalone {
             status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            ZenStatusMenu.configure(status, product: "AltTabZen", fallback: "macwindow.on.rectangle",
+            ZenStatusMenu.configure(status, product: "SwitchZen", fallback: "macwindow.on.rectangle",
                                     target: self, action: #selector(statusClick))
         }
         commandTab.cycle = { [weak self] backwards in
+            if let recorder = self?.recorder { recorder.cancel(); return }
             self?.cycle(backwards: backwards, modifier: .command)
         }
         registerKeys()
@@ -87,6 +90,21 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                 return event
             }
             if ZenStatusMenu.isSettingsShortcut(event) { self.openSettings(); return nil }
+            if SearchEditing.handle(event, in: self.panel, held: self.deck.held) { return nil }
+            if !self.deck.held, let editor = self.panel.firstResponder as? NSTextView,
+               editor.hasMarkedText() { return event }
+            if self.deck.held {
+                if self.deck.matches(self.deck.searchShortcut, event) {
+                    self.stopHolding()
+                    return nil
+                }
+                if self.deck.commandHeld, self.deck.trusted, self.deck.filters.groupApps,
+                   self.deck.windowList == nil, self.deck.matches(self.deck.windowShortcut, event) {
+                    guard ZenPermissions.live.isTrusted else { self.refresh(); return nil }
+                    self.deck.expandWindows()
+                    return nil
+                }
+            }
             switch event.keyCode {
             case 53: self.dismiss()
             case 36, 76: self.finish(self.deck.selected)
@@ -97,10 +115,9 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                     self.refresh()
                     return nil
                 }
-                self.deck.moveVertical(event.keyCode == 125 ? 1 : -1)
+                self.deck.moveVertical(event.keyCode == 125 ? 1 : -1, allowExpansion: false)
             case 48: self.deck.move(event.modifierFlags.contains(.shift) ? -1 : 1)
             case 49 where self.deck.held && !self.deck.commandHeld: self.stopHolding()
-            case 44 where self.deck.held: self.stopHolding()
             default:
                 switch AppLetters.action(for: event, held: self.deck.held) {
                 case .minimize:
@@ -131,11 +148,11 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                 self.cycle(backwards: true)
                 self.cycle(backwards: false)
                 precondition(self.deck.index == start)
-                self.deck.query = "AltTabZen_Test_No_Such_Item_9321"
+                self.deck.query = "SwitchZen_Test_No_Such_Item_9321"
                 precondition(self.deck.selected == nil)
                 self.deck.query = ""
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    let ok = self.keys.count == 2 && self.panel.isVisible && self.panel.isKeyWindow
+                    let ok = !self.keys.isEmpty && self.panel.isVisible && self.panel.isKeyWindow
                         && self.deck.selected != nil
                     print("cmdTab=\(self.commandTab.active) hotkeys=\(self.keys.count) visible=\(self.panel.isVisible) key=\(self.panel.isKeyWindow) entries=\(self.deck.results.count) raw=\(self.deck.entries.count) AX=\(self.deck.trusted)")
                     self.dismiss()
@@ -244,6 +261,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        recorder?.cancel()
         handler = nil
         keys.removeAll()
         commandTab.update(enabled: false)
@@ -271,7 +289,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         handler = ZenHotKeyHandler(signature: 0x41545A31) { [weak self] id in
             guard let self else { return }
             if id == 1 || id == 2 {
-                self.cycle(backwards: id == 2)
+                if let recorder = self.recorder { recorder.cancel(); return }
+                self.cycle(backwards: id == 2, modifier: self.alternateShortcut.releaseKey, alternate: true)
             } else if self.panel.isKeyWindow, let binding = self.letterKeys[id] {
                 self.deck.jump(to: binding.letter)
             }
@@ -279,27 +298,40 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         bindKeys()
     }
 
-    // Some Control-Option chords never reach the nonactivating panel's local
+    // Some modifier chords never reach the nonactivating panel's local
     // key monitor. Register just the visible session's assigned letters.
     private func bindAlternateLetters() {
         letterKeys.removeAll()
         guard handler != nil, panel.isKeyWindow else { return }
         for (id, binding) in AppLetters.alternateKeys(for: deck.alternateLetters) {
-            if let key = ZenShortcut(keyCode: binding.code, modifiers: UInt32(controlKey | optionKey),
+            if let key = ZenShortcut(keyCode: binding.code, modifiers: alternateShortcut.modifiers,
                                      signature: 0x41545A31, id: id) {
                 letterKeys[id] = (key, binding.letter)
             }
         }
     }
 
-    private func bindKeys() {
-        guard handler != nil else { return }
-        for id: UInt32 in [1, 2] {
-            let mods = UInt32(controlKey | optionKey) | (id == 2 ? UInt32(shiftKey) : 0)
-            if let key = ZenShortcut(keyCode: kVK_Tab, modifiers: mods, signature: 0x41545A31, id: id) {
-                keys.append(key)
-            }
-        }
+    var alternateShortcut: SwitcherKey {
+        SwitcherKey(rawValue: defaults.string(forKey: "alternateShortcut") ?? "") ?? .controlOption
+    }
+
+    var searchShortcut: SwitcherKey {
+        SwitcherKey(rawValue: defaults.string(forKey: "searchShortcut") ?? "") ?? .slash
+    }
+
+    var windowShortcut: SwitcherKey {
+        SwitcherKey(rawValue: defaults.string(forKey: "windowShortcut") ?? "") ?? .down
+    }
+
+    @discardableResult
+    func bindKeys(_ shortcut: SwitcherKey? = nil) -> Bool {
+        let candidate = shortcut ?? alternateShortcut
+        guard handler != nil, !shortcutsPaused,
+              let pair = candidate.register({ mods, id in
+                  ZenShortcut(keyCode: Int(candidate.code), modifiers: mods, signature: 0x41545A31, id: id)
+              }) else { return false }
+        keys = pair
+        return true
     }
 
     @MainActor @objc func statusClick() {
@@ -322,14 +354,14 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
     @objc func search() { show(held: false) }
     @objc func current() { show(held: false, currentOnly: true) }
 
-    func cycle(backwards: Bool, modifier: NSEvent.ModifierFlags = .option) {
+    func cycle(backwards: Bool, modifier: NSEvent.ModifierFlags = .option, alternate: Bool = false) {
         guard !shortcutsPaused else { return }
         if panel.isVisible { deck.move(backwards ? -1 : 1) }
-        else { show(held: true, backwards: backwards, modifier: modifier) }
+        else { show(held: true, backwards: backwards, modifier: modifier, alternate: alternate) }
     }
 
     func show(held: Bool, backwards: Bool = false, currentOnly: Bool = false,
-              modifier: NSEvent.ModifierFlags = .option) {
+              modifier: NSEvent.ModifierFlags = .option, alternate: Bool = false) {
         let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let requested = context
         pendingSelection = nil
@@ -354,6 +386,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             candidates = pendingSelection == nil ? snapshot : []
         }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        deck.searchShortcut = searchShortcut
+        deck.windowShortcut = windowShortcut
         deck.filters = preferences
         deck.displays = requested.trusted ? NSScreen.screens.map {
             WindowDisplay(name: $0.localizedName, frame: $0.accessibilityFrame)
@@ -364,7 +398,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         if currentOnly { deck.filters.groupApps = false }
         deck.entries = candidates.filter { !$0.app.isTerminated && (!currentOnly || $0.pid == pid) }
         deck.query = ""
-        deck.commandHeld = modifier == .command
+        deck.commandHeld = modifier == .command && !alternate
+        deck.cycleFlags = alternate ? alternateShortcut.flags : modifier
         deck.held = held
         let rows = deck.results
         deck.select(held ? Selection.start(active: rows.firstIndex { $0.pid == pid },
@@ -383,7 +418,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
 
     private func installPalette() {
         let displayFrame = deck.displayFrame
-        let layout = StripLayout(count: deck.results.count, screenWidth: displayFrame.width, searching: !deck.held, iconSize: iconSize)
+        let layout = StripLayout(count: deck.results.count, screenWidth: displayFrame.width,
+                                 showsSearchBar: showsSearchBar, iconSize: iconSize)
         deck.layout = layout
         let host = NSHostingView(rootView: Palette(deck: deck, layout: layout))
         host.sizingOptions = []

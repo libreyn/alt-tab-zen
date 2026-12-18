@@ -1,4 +1,4 @@
-# AltTabZen end-to-end tests
+# SwitchZen end-to-end tests
 
 Run these checks on a logged-in Mac with the requested build running. Follow the case index in order. An agent can use the application's accessibility tree and keyboard or pointer controls for the UI steps. Run shell commands from this repository's root.
 
@@ -7,6 +7,8 @@ Run these checks on a logged-in Mac with the requested build running. Follow the
 Record the output of `sw_vers`, hardware architecture, app build and whether this is a virtual or physical Mac. Keep CI, synthetic policy checks and device results separate. Do not change permissions without authorization.
 
 With access unavailable, verify that the system retains Command-Tab. If an approved separate test account grants access, verify shortcut interception and fallback after access is lost. Record the keyboard layout and display arrangement.
+
+For an authorized upgrade test, record the original version, signing requirement, shortcut settings, exclusions and login status on a disposable Mac running v0.5.3. Verify a signed update leaves only one running app. Check the SwitchZen name in the status item, menu header, settings and Quit action. Verify the prior preferences, login registration, Accessibility status and keyboard switching after relaunch. Report any new permission prompt separately. Do not infer upgrade success from a development bundle or a matching identifier.
 
 ## 1. Choose a scope
 
@@ -26,15 +28,16 @@ Run this read-only preflight. Stop the installed-app checks if the process or bu
   sw_vers -productVersion
   uname -m
   git rev-parse HEAD
-  pid=$(pgrep -x AltTabZen || true)
+  pid=$(pgrep -x SwitchZen || true)
   case "$pid" in
-    ""|*[!0-9]*) echo "Expected exactly one AltTabZen process" >&2; exit 2 ;;
+    ""|*[!0-9]*) echo "Expected exactly one SwitchZen process" >&2; exit 2 ;;
   esac
   exe=$(ps -p "$pid" -o comm=)
-  app="${exe%/Contents/MacOS/AltTabZen}"
+  app="${exe%/Contents/MacOS/SwitchZen}"
   test "$app" != "$exe"
   echo "$app"
-  plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist"
+  test "$(plutil -extract CFBundleDisplayName raw "$app/Contents/Info.plist")" = SwitchZen
+  test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = com.thezensuite.AltTabZen
   plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"
   plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"
 )
@@ -46,11 +49,17 @@ Run one interactive test at a time. Wait until the desktop is idle. Stop sending
 
 Run `swift test` for the unit suite and `swift test -c release` for the optimized suite. Report them separately from the installed-app checks. A green build or a successful helper launch alone cannot pass a case.
 
-Check Accessibility for both AltTabZen and the terminal or agent driving the UI. Verify **Settings → Switcher → Use AltTabZen for ⌘Tab** and **One icon per app**. In **Window Filters**, check **Skip apps without windows** and set **Minimized windows** to **Exclude** for the baseline. Record any changes and restore them. Keep the fixture windows on the same visible desktop and display. If settings cannot be changed safely, block only the cases that depend on them.
+Check Accessibility for both SwitchZen and the terminal or agent driving the UI. Verify **Settings → Switcher → Replace macOS ⌘Tab** and **One icon per app**. In **Window Filters**, check **Skip apps without windows** and set **Minimized windows** to **Exclude** for the baseline. Record any changes and restore them. Keep the fixture windows on the same visible desktop and display. If settings cannot be changed safely, block only the cases that depend on them.
 
 ### Shared menu and settings checks
 
-Left-click the status icon and confirm app search opens. Press Escape without selecting anything and verify the original window keeps focus. Reopen the panel and press ⌘, to open **Switcher**. Check **System** last and confirm the version. Close the window, then right-click or Control-click the icon. Verify **Settings…** and **Quit AltTabZen** are present. Choose **Settings…** and confirm the first tab resets. Do not quit a user's app or change permissions, login items or update preferences during the check.
+Left-click the status icon and confirm app search opens. Press Escape without selecting anything and verify the original window keeps focus. Reopen the panel and press ⌘, to open **Switcher**. Check **System** last and confirm the version. Close the window, then right-click or Control-click the icon. Verify **Settings…** and **Quit SwitchZen** are present. Choose **Settings…** and confirm the first tab resets. Do not quit a user's app or change permissions, login items or update preferences during the check.
+
+### Search editing and shortcut changes
+
+Use synthetic text. In Search All Apps, type `Switch` followed by two Korean syllables, press ⌘A, and type a new query. Only the new query should remain. Check that ⌘Z and ⇧⌘Z also restore the matching results. Repeat via ⌘Tab and the search shortcut after releasing Command. An assigned A should still select its app while cycling. With a Korean composition active, pressing Return to commit text should leave search open.
+
+Record the three shortcut choices. Click each shortcut and record ⌥K, semicolon and ↑. Confirm a plain letter is rejected for global switching. Press Esc while recording and verify no change. Confirm the menu, search hint and window badge match. Check forward and Shift-reverse cycling, commit on Option release, and ↑ to expand grouped windows during ⌘Tab. Use both arrows inside the list. Verify typing a semicolon in search edits the query. Check persistence after reopening Settings. If a shortcut is already registered elsewhere, confirm both directions stay on the previous keys. Reset each shortcut, check the default values and restore the original choices before other cases.
 
 ## 3. Case index
 
@@ -63,7 +72,7 @@ Left-click the status icon and confirm app search opens. Press Escape without se
 | ATZ-005 | Full | Minimize all windows, then restore one | [Filters](CoreTests/FilterTests.swift) |
 | ATZ-006 | Full | Exclusions and title rules also affect search | [Filters](CoreTests/FilterTests.swift) |
 | ATZ-007 | Full | Current app window selection and the alternate shortcut | [Selection](CoreTests/SelectionTests.swift) |
-| ATZ-008 | Full | Settings preview and display filtering | [Strip layout](CoreTests/StripTests.swift) |
+| ATZ-008 | Full | Icon size and display filtering | [Strip layout](CoreTests/StripTests.swift) |
 | ATZ-009 | Smoke | Expand an app and switch to an individual window | [Window list](SettingsTests/WindowListTests.swift), [Layout](CoreTests/WindowListLayoutTests.swift) |
 | ATZ-010 | Full | Assign, use and clear a switcher letter | [Picker and jump](SettingsTests/WindowListTests.swift) |
 | ATZ-011 | Full | Recognize duplicate titles across displays | [Duplicate labels](SettingsTests/WindowListTests.swift) |
@@ -76,7 +85,7 @@ Allow up to five seconds for inventory changes. Close and reopen the strip when 
 
 ### ATZ-001 · Cycle, cancel and commit
 
-1. Activate ZenTarget and then ZenStart, pausing one second on each. Hold Command and press Tab once. Verify that the AltTabZen strip selects ZenTarget while ZenStart stays active.
+1. Activate ZenTarget and then ZenStart, pausing one second on each. Hold Command and press Tab once. Verify that the SwitchZen strip selects ZenTarget while ZenStart stays active.
 2. Keep Command down. Press Shift-Tab to go back to ZenStart, then Tab to return to ZenTarget. Press Escape before releasing Command. The strip must close and ZenStart must retain focus.
 3. Repeat the forward switch and release Command with ZenTarget selected. Verify ZenTarget becomes active within two seconds. If another app is selected, cancel before releasing the modifier.
 
@@ -88,7 +97,9 @@ Require exit 0 and both `Kept minimized: true` and `focused sibling: true`. A va
 
 ### ATZ-003 · Group and search
 
-Left-click the AltTabZen icon to open **Search All Apps**. With an empty query, expect one ZenTarget icon. Type ZenTarget and expect two rows with separate titles. Repeat with the initials “zt wc” and verify both target rows. Clear the query and verify the single icon returns. Search for `ZenEmpty` and expect no match. Search for `ZenTarget check 1` and press Return only if the selected label identifies that fixture. The panel must close and window 1 must become main. Repeat with `ZenTarget check 2`. Record both resulting window numbers.
+Hold Command and press Tab. Verify the search bar and slash hint are visible without a caret. Click the bar, then release Command. Within one second the field must have focus, the icons must stay in place and no app should activate. Type `zt wc` and confirm both ZenTarget windows appear. Escape cancels. Repeat with slash after expanding the ZenTarget list. The list must collapse as search takes focus. Repeat with Control-Option-Tab and Space. Verify normal release still switches when the bar is untouched. See [header hit testing](CoreTests/StripTests.swift).
+
+Left-click the SwitchZen icon to open **Search All Apps**. With an empty query, expect one ZenTarget icon. Type ZenTarget and expect two rows with separate titles. Repeat with the initials “zt wc” and verify both target rows. Clear the query and verify the single icon returns. Search for `ZenEmpty` and expect no match. Search for `ZenTarget check 1` and press Return only if the selected label identifies that fixture. The panel must close and window 1 must become main. Repeat with `ZenTarget check 2`. Record both resulting window numbers.
 
 ### ATZ-004 · Move the pointer between icons
 
@@ -108,9 +119,11 @@ Find `ZenTarget check 1` and verify its label before pressing Command-M. Reopen 
 
 Activate ZenTarget, then open **Current App Windows**. Both target windows must appear individually, with no ZenStart entry. Select window 1, confirm with Return and verify its main state. Activate ZenStart and hold Control-Option while pressing Tab. With ZenTarget selected, release Option to switch. Verify the frontmost app. Release any remaining test modifiers.
 
-### ATZ-008 · Preview size and constrain the display
+### ATZ-008 · Change icon size and constrain the display
 
-Open **Settings** and confirm it starts on **Switcher**. Compare **Small** and **Large** in both the preview and a freshly opened strip. Restore the original size. With two displays, enable **Only on display under pointer** and put both ZenTarget window centers on the second display. Open the switcher with the pointer on each display. ZenTarget must appear only on the second. Restore the filter and window positions. With one display report the size result separately and mark the display check BLOCKED.
+Open **Settings** and confirm it starts on **Switcher**. Verify **Replace macOS ⌘Tab**, the shortcut labels and the absence of a Preview section. Record the original size and search preference. Drag **Icon size** to 64, 103 and 144 pt. Confirm the readout changes and reopen the strip to compare sizes. Reopen settings to confirm the last value. Reset and verify automatic sizing up to 112 pt. Turn **Always show search bar** off, open both switchers and verify the header is absent. Press slash and release the modifiers. Search must remain open and accept typing. Escape, turn the setting back on and check that the header returns. Restore the original settings.
+
+With two displays, enable **Only on display under pointer** and put both ZenTarget window centers on the second display. Open the switcher with the pointer on each display. ZenTarget must appear only on the second. Restore the filter and window positions. With one display report the size result separately and mark the display check BLOCKED.
 
 ### ATZ-009 · Expand a grouped app
 
@@ -132,13 +145,13 @@ On a single display, open two disposable windows with the same title in one app.
 
 ## 5. Clean up
 
-Dismiss the switcher with Escape before releasing any remaining test modifiers. Reverse fixture-specific rules and exclusions, then restore the original filter, grouping, shortcut and size settings. Click **Finish Fixtures** in ZenStart. Verify ZenStart, ZenTarget and ZenEmpty exit, and verify the shell exits. Restore the original focus if the user has not changed it. If a fixture closed unexpectedly, identify the remaining test processes by their exact bundle IDs under `com.thezensuite.AltTabZen.test.` before closing them.
+Dismiss the switcher with Escape before releasing any remaining test modifiers. Reverse fixture-specific rules and exclusions, then restore the original filter, grouping, shortcut and size settings. Click **Finish Fixtures** in ZenStart. Verify ZenStart, ZenTarget and ZenEmpty exit, and verify the shell exits. Restore the original focus if the user has not changed it. If a fixture closed unexpectedly, identify the remaining test processes by their exact bundle IDs under `com.thezensuite.SwitchZen.test.` before closing them.
 
 ## 6. Record the result
 
 Use **PASS** for a verified outcome, **FAIL** for a mismatch after valid setup, **BLOCKED** for a missing prerequisite or interrupted observation and **NOT RUN** for a selected case that was skipped. Give a reason for each incomplete case. Continue independent cases when safe. Keep the first failure and every retry, even if a retry passes. Only report an overall pass after every selected case passes and cleanup succeeds.
 
-Save an English report as `<run-folder>/AltTabZen/report.md`. Include the date, scope, macOS version, CPU, running app path, version, build, test commit and both unit results. Record one row per selected case. For a fix, include the failing build, the retested build and the observed difference.
+Save an English report as `<run-folder>/SwitchZen/report.md`. Include the date, scope, macOS version, CPU, running app path, version, build, test commit and both unit results. Record one row per selected case. For a fix, include the failing build, the retested build and the observed difference.
 
 | ID | Result | Valid / attempted | Expected | Observed and evidence | Cleanup |
 |---|---|---|---|---|---|

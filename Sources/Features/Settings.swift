@@ -9,7 +9,7 @@ extension Controller {
         dismiss()
         if let request = environment?.requestSettings { request(); return }
         settingsWindow?.close()
-        let window = ZenSettingsWindow.make(product: "AltTabZen") {
+        let window = ZenSettingsWindow.make(product: "SwitchZen") {
             settingsView()
         }
         settingsWindow = window
@@ -23,8 +23,13 @@ struct SwitcherSettings: View {
     @ObservedObject var services: ZenServices
     var initial: ZenSection = .primary
     @AppStorage("useCommandTab") private var commandTab = true
+    @AppStorage("alternateShortcut") private var alternate: SwitcherKey = .controlOption
+    @AppStorage("searchShortcut") private var search: SwitcherKey = .slash
+    @AppStorage("windowShortcut") private var windows: SwitcherKey = .down
+    @State private var shortcutError: String?
     @AppStorage("groupApps") private var grouped = true
-    @AppStorage("iconSize") private var size = IconSize.automatic.rawValue
+    @AppStorage("alwaysShowSearchBar") private var alwaysShowSearchBar = true
+    @AppStorage("iconSize") private var size = "automatic"
     @AppStorage("hideWindowless") private var windowless = true
     @AppStorage("hideFullscreen") private var fullscreen = false
     @AppStorage("visibleSpacesOnly") private var visibleSpaces = false
@@ -36,7 +41,7 @@ struct SwitcherSettings: View {
 
     var body: some View {
         ZenSettings(tabs: ZenTabs("Switcher", "Window Filters"), services: services, height: 510,
-                    accessibilityHint: "Enable access for ⌘Tab and individual windows. ⌃⌥Tab can still switch apps.",
+                    accessibilityHint: "Enable access for ⌘Tab and individual windows. \(alternate.label) can still switch apps.",
                     permissions: owner.permissions, initial: initial) { section in
             Form {
                 if section == .primary { switcher } else { windowFilters }
@@ -49,63 +54,86 @@ struct SwitcherSettings: View {
             .onChange(of: visibleSpaces) { _,_ in owner.changed() }
     }
 
-    @ViewBuilder private var switcher: some View {
-        Section("Preview") {
-            let layout = StripLayout(count: Self.previewIcons.count, screenWidth: NSScreen.main?.frame.width ?? 1280,
-                                     searching: false, iconSize: IconSize(rawValue: size) ?? .automatic)
-            HStack(spacing: 6) {
-                ForEach(Self.previewIcons.indices, id: \.self) { index in
-                    let side = layout.tile * 0.45
-                    Self.previewIcons[index].resizable().interpolation(.high)
-                        .frame(width: side, height: side).padding(6)
-                        .background(index == 2 ? Color.primary.opacity(0.14) : .clear,
-                                    in: RoundedRectangle(cornerRadius: 12))
-                }
-            }.frame(maxWidth: .infinity).frame(height: 80)
-                .animation(.easeOut(duration: 0.16), value: size)
-                .accessibilityElement(children: .ignore).accessibilityLabel("Icon size preview")
+    private var sizeSlider: some View {
+        let iconSize = IconSize(stored: size)
+        let range = IconSize.range
+        let points = Binding<Double>(get: { Double(iconSize.target) },
+                                     set: { size = String(Int($0.rounded())) })
+        return HStack(spacing: 8) {
+            Slider(value: points, in: Double(range.lowerBound)...Double(range.upperBound)) {
+                Text("Icon size")
+            }
+            .labelsHidden().frame(width: 148)
+            .accessibilityValue("\(iconSize.target) points")
+            Text(iconSize == .automatic ? "≤\(iconSize.target) pt" : "\(iconSize.target) pt")
+                .monospacedDigit().frame(width: 56, alignment: .trailing)
+            Button { size = "automatic" } label: { Image(systemName: "arrow.counterclockwise") }
+                .buttonStyle(.borderless).disabled(iconSize == .automatic)
+                .accessibilityLabel("Reset to automatic sizing")
+                .help("Automatically fit icons up to 112 pt")
         }
+    }
+
+    @ViewBuilder private var switcher: some View {
         Section {
-            Toggle(isOn: $commandTab) { Label("Use AltTabZen for ⌘Tab", systemImage: "command") }
+            Toggle(isOn: $commandTab) { Label("Replace macOS ⌘Tab", systemImage: "command") }
             Toggle(isOn: $grouped) { Label("One icon per app", systemImage: "square.stack") }
-            LabeledContent {
-                Picker("Icon size", selection: $size) {
-                    ForEach(IconSize.allCases, id: \.rawValue) {
-                        Text($0 == .automatic ? "Auto" : $0.rawValue.capitalized).tag($0.rawValue)
-                    }
-                }.labelsHidden().pickerStyle(.segmented).frame(width: 240)
-            } label: { Label("Icon size", systemImage: "square.grid.2x2") }
+            Toggle(isOn: $alwaysShowSearchBar) {
+                Label("Always show search bar", systemImage: "magnifyingglass")
+            }
+            LabeledContent { sizeSlider } label: { Label("Icon size", systemImage: "square.grid.2x2") }
         } header: {
             Text("Switching")
         } footer: {
             if !services.trusted && commandTab {
                 Button("Enable access for ⌘Tab…", action: owner.permissions)
-            } else if !owner.shortcutsPaused && owner.keys.count == 2 {
-                Label("⌃⌥Tab is also available.", systemImage: "keyboard").foregroundStyle(.secondary)
+            }
+        }
+        Section {
+            shortcutRow(.alternate, $alternate)
+                .disabled(owner.shortcutsPaused)
+            shortcutRow(.search, $search)
+            if grouped && commandTab && services.trusted {
+                shortcutRow(.windows, $windows)
+            }
+        } header: {
+            Text("Switcher shortcuts")
+        } footer: {
+            if let shortcutError {
+                Text(shortcutError).foregroundStyle(.orange)
+            } else {
+                Text("Click to change a shortcut. Esc cancels.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
         }
     }
 
-    // A synchronous IconServices lookup can block the UI on Intel macOS 26 VMs.
-    // These fixed examples only need the icons bundled with the system apps.
-    private static let previewIcons: [Image] = [
-        ("Messages", "message.fill"), ("Notes", "note.text"), ("Mail", "envelope.fill"),
-        ("Music", "music.note"), ("Photos", "photo.fill")
-    ].map { name, symbol in
-        let url = URL(fileURLWithPath: "/System/Applications/\(name).app")
-        return previewIcon(in: url, fallback: symbol)
-    }
-
-    static func previewIcon(in app: URL, fallback symbol: String) -> Image {
-        guard let bundle = Bundle(url: app),
-              let file = bundle.object(forInfoDictionaryKey: "CFBundleIconFile") as? String,
-              !file.isEmpty else { return Image(systemName: symbol) }
-        let ext = file.lowercased().hasSuffix(".icns") ? nil : "icns"
-        guard let url = bundle.url(forResource: file, withExtension: ext),
-              let image = NSImage(contentsOf: url), image.isValid else {
-            return Image(systemName: symbol)
+    private func shortcutRow(_ slot: ShortcutSlot, _ binding: Binding<SwitcherKey>) -> some View {
+        let current = binding.wrappedValue
+        func apply(_ key: SwitcherKey) {
+            shortcutError = nil
+            guard current != key else { return }
+            let assigned = Set(owner.appRules.values.compactMap(\.letter))
+            if let error = slot.conflict(key, alternate: alternate, search: search, windows: windows,
+                                         letters: assigned) {
+                shortcutError = error
+            } else if slot == .alternate && !owner.bindKeys(key) {
+                shortcutError = "Shortcut unavailable. Kept \(current.label)."
+            } else {
+                binding.wrappedValue = key
+            }
         }
-        return Image(nsImage: image)
+
+        return LabeledContent(slot.rawValue) {
+            HStack(spacing: 8) {
+                ShortcutRecorder(owner: owner, slot: slot, key: current, commit: apply)
+                    .frame(width: 136, height: 24)
+                Button { apply(slot.initial) } label: { Image(systemName: "arrow.counterclockwise") }
+                    .buttonStyle(.borderless).disabled(current == slot.initial)
+                    .accessibilityLabel("Reset \(slot.rawValue)")
+                    .help("Reset to \(slot.initial.label)")
+            }
+        }
     }
 
     @ViewBuilder var windowFilters: some View {

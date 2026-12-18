@@ -3,7 +3,7 @@ import XCTest
 import ZenSnapshots
 import ZenSystem
 import ZenUI
-@testable import AltTabModule
+@testable import SwitchZenModule
 
 // A named suite still sees the test process's argument domain. Let @AppStorage
 // use its declared defaults without reading or writing the host's preferences.
@@ -15,31 +15,35 @@ private final class SnapshotDefaults: UserDefaults {
 }
 
 final class SettingsTests: XCTestCase {
+    @MainActor func testSearchPreferenceOnlyHidesTheBarDuringCycling() throws {
+        _ = NSApplication.shared
+        let name = "test.switcher." + UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        let services = ZenServices(previewLogin: .off, trusted: true, updates: .unavailable)
+        let owner = Controller(preview: services, defaults: store)
+        owner.deck.held = true
+        XCTAssertTrue(owner.showsSearchBar)
+        store.set(false, forKey: "alwaysShowSearchBar")
+        XCTAssertFalse(owner.showsSearchBar)
+        owner.deck.held = false
+        XCTAssertTrue(owner.showsSearchBar)
+        store.set("small", forKey: "iconSize")
+        XCTAssertEqual(owner.iconSize.points, 72)
+        store.set("103", forKey: "iconSize")
+        let next = Controller(preview: services, defaults: store)
+        next.deck.held = true
+        XCTAssertFalse(next.showsSearchBar)
+        XCTAssertEqual(next.iconSize.points, 103)
+        store.set("automatic", forKey: "iconSize")
+        XCTAssertNil(next.iconSize.points)
+    }
+
     @MainActor func testCommandTabFallsBackWhenPausedDisabledOrUntrusted() {
         XCTAssertTrue(Controller.shouldInterceptCommandTab(paused: false, trusted: true, enabled: true))
         XCTAssertFalse(Controller.shouldInterceptCommandTab(paused: false, trusted: false, enabled: true))
         XCTAssertFalse(Controller.shouldInterceptCommandTab(paused: true, trusted: true, enabled: true))
         XCTAssertFalse(Controller.shouldInterceptCommandTab(paused: false, trusted: true, enabled: false))
-    }
-
-    @MainActor
-    func testPreviewUsesSymbolIfAppOrIconIsUnavailable() throws {
-        let app = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".app")
-        defer { try? FileManager.default.removeItem(at: app) }
-        let symbol = "photo.fill"
-        let fallback = Image(systemName: symbol)
-        XCTAssertEqual(SwitcherSettings.previewIcon(in: app, fallback: symbol), fallback)
-
-        let contents = app.appendingPathComponent("Contents")
-        let resources = contents.appendingPathComponent("Resources")
-        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
-        let info = ["CFBundleIconFile": "Test.icns", "CFBundleIdentifier": "test.preview"]
-        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
-            .write(to: contents.appendingPathComponent("Info.plist"))
-        XCTAssertNotNil(Bundle(url: app))
-        XCTAssertEqual(SwitcherSettings.previewIcon(in: app, fallback: symbol), fallback)
-        try Data("Invalid icon".utf8).write(to: resources.appendingPathComponent("Test.icns"))
-        XCTAssertEqual(SwitcherSettings.previewIcon(in: app, fallback: symbol), fallback)
     }
 
     @MainActor
@@ -54,7 +58,19 @@ final class SettingsTests: XCTestCase {
         for (tab, name) in [(ZenSection.primary, "switcher"), (.secondary, "filters"), (.system, "system")] {
             let view = SwitcherSettings(owner: owner, services: services, initial: tab)
                 .defaultAppStorage(preferences)
-            try ZenSnapshot.verify(view, name: name, directory: directory, record: record)
+            do {
+                try ZenSnapshot.verify(view, name: name, directory: directory, record: record)
+            } catch {
+                // Keep both appearances for review even if the first comparison failed.
+                if let path = ProcessInfo.processInfo.environment["ZEN_SNAPSHOT_OUTPUT"], !path.isEmpty {
+                    let output = URL(fileURLWithPath: path, isDirectory: true)
+                    for dark in [false, true] {
+                        let file = output.appendingPathComponent(name + (dark ? "-dark.png" : "-light.png"))
+                        try ZenSnapshot.render(view, dark: dark).write(to: file)
+                    }
+                }
+                XCTFail("\(name) settings: \(error)")
+            }
         }
     }
 }

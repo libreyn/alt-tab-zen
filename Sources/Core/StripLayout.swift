@@ -1,20 +1,29 @@
 import Foundation
 
-public enum IconSize: String, CaseIterable {
-    case automatic, small, medium, large
+public struct IconSize: Equatable {
+    public static let range = 64...144
+    public static let automatic = IconSize(points: nil)
+    public let points: Int?
+    public var target: Int { points ?? 112 }
 
-    var target: CGFloat {
-        switch self {
-        case .automatic: return 112
-        case .small: return 72
-        case .medium: return 96
-        case .large: return 128
+    public init(points: Int?) {
+        self.points = points.map { min(Self.range.upperBound, max(Self.range.lowerBound, $0)) }
+    }
+
+    // Existing presets and slider values share the same string preference.
+    public init(stored: String) {
+        switch stored {
+        case "small": self.init(points: 72)
+        case "medium": self.init(points: 96)
+        case "large": self.init(points: 128)
+        default: self.init(points: Int(stored))
         }
     }
 }
 
 public struct StripLayout {
     public static let searchHeader: CGFloat = 46
+    public let showsSearchBar: Bool
     public let tile: CGFloat
     public let slots: Int
     public let size: CGSize
@@ -22,15 +31,18 @@ public struct StripLayout {
     public let captionHeight: CGFloat = 42
     public let topInset: CGFloat = 14
 
-    public init(count: Int, screenWidth: CGFloat, searching: Bool, iconSize: IconSize = .automatic) {
+    public init(count: Int, screenWidth: CGFloat, showsSearchBar: Bool = true, iconSize: IconSize = .automatic) {
         let limit = floor(screenWidth * 0.9)
         let available = max(1, limit - 36)
-        let minimumTile = iconSize == .automatic ? 72 : iconSize.target
+        self.showsSearchBar = showsSearchBar
+        let target = CGFloat(iconSize.target)
+        let minimumTile = iconSize == .automatic ? 72 : target
         slots = min(max(count, 1), max(1, Int((available + gap) / (minimumTile + gap))))
-        tile = min(iconSize.target, floor((available + gap) / CGFloat(slots)) - gap)
+        tile = min(target, floor((available + gap) / CGFloat(slots)) - gap)
         let width = 36 + CGFloat(slots) * (tile + gap) - gap
-        let minimum: CGFloat = searching ? 360 : (count == 0 ? 280 : 180)
-        size = CGSize(width: min(limit, max(width, minimum)), height: tile + captionHeight + topInset + (searching ? Self.searchHeader : 0))
+        let minimum: CGFloat = showsSearchBar ? 360 : (count == 0 ? 280 : 180)
+        size = CGSize(width: min(limit, max(width, minimum)),
+                      height: tile + captionHeight + topInset + (showsSearchBar ? Self.searchHeader : 0))
     }
 
     public func visible(count: Int, selected: Int) -> Range<Int> {
