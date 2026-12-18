@@ -19,7 +19,7 @@
 "Switch apps with SwitchZen" = "Switch apps with SwitchZen";
 "Open Settings…" = "Open Settings…";
 "Not now" = "Not now";
-"setup.message" = "Enable SwitchZen in %@ to use ⌘Tab and filter minimized windows.\n\nWindow titles and states stay on your Mac. Without access, you can still switch apps with ⌃⌥Tab or the menu bar icon.";
+"setup.message" = "Enable SwitchZen in %@ to use ⌘Tab and filter minimized windows.\n\nWindow titles and states stay on your Mac. Without access, you can still switch apps with %@ or the menu bar icon.";
 "Launch at login" = "Launch at login";
 "Approve in Login Items…" = "Approve in Login Items…";
 "Icon size" = "Icon size";
@@ -44,4 +44,4 @@
 "Automatically fit icons up to 112 pt" = "Automatically fit icons up to 112 pt";
 "Switcher shortcuts" = "Switcher shortcuts";
 "Show windows during ⌘Tab" = "Show windows during ⌘Tab";
-"Press slash to search" = "Press slash to search";
+"Alternate switcher" = "Alternate switcher";

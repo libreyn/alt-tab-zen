@@ -23,6 +23,10 @@ struct SwitcherSettings: View {
     @ObservedObject var services: ZenServices
     var initial: ZenSection = .primary
     @AppStorage("useCommandTab") private var commandTab = true
+    @AppStorage("alternateShortcut") private var alternate: AlternateShortcut = .controlOption
+    @AppStorage("searchShortcut") private var search: SearchShortcut = .slash
+    @AppStorage("windowShortcut") private var windows: WindowShortcut = .down
+    @State private var unavailable: AlternateShortcut?
     @AppStorage("groupApps") private var grouped = true
     @AppStorage("alwaysShowSearchBar") private var alwaysShowSearchBar = true
     @AppStorage("iconSize") private var size = "automatic"
@@ -37,7 +41,7 @@ struct SwitcherSettings: View {
 
     var body: some View {
         ZenSettings(tabs: ZenTabs("Switcher", "Window Filters"), services: services, height: 510,
-                    accessibilityHint: "Enable access for ⌘Tab and individual windows. ⌃⌥Tab can still switch apps.",
+                    accessibilityHint: "Enable access for ⌘Tab and individual windows. \(alternate.rawValue) can still switch apps.",
                     permissions: owner.permissions, initial: initial) { section in
             Form {
                 if section == .primary { switcher } else { windowFilters }
@@ -83,14 +87,34 @@ struct SwitcherSettings: View {
         } footer: {
             if !services.trusted && commandTab {
                 Button("Enable access for ⌘Tab…", action: owner.permissions)
-            } else if !owner.shortcutsPaused && owner.keys.count == 2 {
-                Label("⌃⌥Tab is also available.", systemImage: "keyboard").foregroundStyle(.secondary)
             }
         }
-        Section("Switcher shortcuts") {
-            LabeledContent("Search", value: "/")
+        Section {
+            Picker("Alternate switcher", selection: Binding(get: { alternate }, set: { choice in
+                guard choice != alternate else { unavailable = nil; return }
+                if owner.bindKeys(choice) {
+                    alternate = choice
+                    unavailable = nil
+                } else {
+                    unavailable = choice
+                }
+            })) {
+                ForEach(AlternateShortcut.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
+            .disabled(owner.shortcutsPaused)
+            Picker("Search", selection: $search) {
+                ForEach(SearchShortcut.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
             if grouped && commandTab && services.trusted {
-                LabeledContent("Show windows during ⌘Tab", value: "↓")
+                Picker("Show windows during ⌘Tab", selection: $windows) {
+                    ForEach(WindowShortcut.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+            }
+        } header: {
+            Text("Switcher shortcuts")
+        } footer: {
+            if let unavailable {
+                Text("\(unavailable.rawValue) unavailable. Kept \(alternate.rawValue).").foregroundStyle(.orange)
             }
         }
     }

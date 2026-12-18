@@ -71,6 +71,10 @@ For installations using the current bundle ID, Sparkle checks GitHub Releases da
 
 Left-click the menu bar icon to open Search All Apps. Right-click for quick actions, settings and quit.
 
+The table shows the defaults. In **Settings → Switcher → Switcher shortcuts**, choose ⌃⌥Tab, ⌥Tab or ⌃Tab for the alternate switcher. Hold Option (Control for ⌃Tab) and add Shift to reverse. If either direction is unavailable, the previous shortcut stays in place. Choosing ⌃Tab overrides tab switching in apps such as browsers.
+
+During a switch, start search with `/`, `;` or `'` and choose ↓ or ↑ to expand grouped windows during ⌘Tab. The panel shows the selected keys. Once the search field is active, ⌘A selects the query. Use ⌘X, ⌘C, ⌘V, ⌘Z and ⇧⌘Z to edit it. App letters only run while cycling.
+
 With **One icon per app** enabled, hold ⌘ and press Tab to select an app. A **↓ 3** badge means three windows match your filters. Press ↓ to open the list with the most recent match selected. Use ↑ or ↓ to choose a window, then release ⌘ to switch. With only one match, the badge stays hidden and ↓ leaves the selection in place.
 
 | Input | Action |

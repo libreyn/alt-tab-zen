@@ -22,11 +22,12 @@ extension Controller {
     }
 
     @MainActor func populateStatusMenu(_ menu: NSMenu) {
+        let alternate = alternateShortcut.rawValue
         let caption: String
         if shortcutsPaused { caption = "Shortcuts paused" }
         else if keys.count != 2 { caption = "Shortcut conflict" }
-        else if useCommandTab && !commandTab.active { caption = "Using ⌃⌥Tab only" }
-        else { caption = useCommandTab ? "⌘Tab   ·   ⌃⌥Tab" : "⌃⌥Tab" }
+        else if useCommandTab && !commandTab.active { caption = "Using \(alternate) only" }
+        else { caption = useCommandTab ? "⌘Tab   ·   \(alternate)" : alternate }
 
         let header = NSMenuItem()
         let view = NSHostingView(rootView: MenuHeader(caption: caption))

@@ -55,6 +55,12 @@ Check Accessibility for both SwitchZen and the terminal or agent driving the UI.
 
 Left-click the status icon and confirm app search opens. Press Escape without selecting anything and verify the original window keeps focus. Reopen the panel and press ⌘, to open **Switcher**. Check **System** last and confirm the version. Close the window, then right-click or Control-click the icon. Verify **Settings…** and **Quit SwitchZen** are present. Choose **Settings…** and confirm the first tab resets. Do not quit a user's app or change permissions, login items or update preferences during the check.
 
+### Search editing and shortcut changes
+
+Use synthetic text. In Search All Apps, type `Switch` followed by two Korean syllables, press ⌘A, and type a new query. Only the new query should remain. Check that ⌘Z and ⇧⌘Z also restore the matching results. Repeat via ⌘Tab and the search shortcut after releasing Command. An assigned A should still select its app while cycling. With a Korean composition active, pressing Return to commit text should leave search open.
+
+Record the three shortcut choices. Choose ⌥Tab, semicolon and ↑. Confirm the menu, search hint and window badge match. Check forward and Shift-reverse cycling, commit on Option release, and ↑ to expand grouped windows during ⌘Tab. Use both arrows inside the list. Verify typing a semicolon in search edits the query. Check persistence after reopening Settings. If a shortcut is already registered elsewhere, confirm both directions stay on the previous keys. Restore the original choices before other cases.
+
 ## 3. Case index
 
 | ID | Scope | Observable behavior | Related tests |

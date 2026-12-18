@@ -5,13 +5,14 @@ import ZenUI
 struct WindowCount: View {
     let count: Int
     let selection: Int?
+    var shortcut: WindowShortcut = .down
 
     var body: some View {
         HStack(spacing: 3) {
             if let selection {
                 Text("\(selection + 1) / \(count)")
             } else {
-                Image(systemName: "arrow.down")
+                Image(systemName: shortcut == .down ? "arrow.down" : "arrow.up")
                 Text("\(count)")
             }
         }
@@ -22,7 +23,7 @@ struct WindowCount: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(selection.map { "Window \($0 + 1) of \(count)" }
-                            ?? "\(count) windows. Press Down Arrow to choose a window.")
+                            ?? "\(count) windows. Press \(shortcut.name) to choose a window.")
     }
 }
 

@@ -91,6 +91,21 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(deck.selected?.name, "Files")
     }
 
+    @MainActor func testCustomWindowArrowChangesOnlyTheOpeningDirection() {
+        let deck = fixture()
+        deck.windowShortcut = .up
+        deck.moveVertical(1)
+        XCTAssertNil(deck.windowList)
+        XCTAssertEqual(deck.index, 2)
+        deck.select(1)
+        deck.moveVertical(-1)
+        XCTAssertEqual(deck.windowList?.index, 0)
+        deck.moveVertical(1)
+        XCTAssertEqual(deck.windowList?.index, 1)
+        deck.moveVertical(-1)
+        XCTAssertEqual(deck.windowList?.index, 0)
+    }
+
     @MainActor func testDownOpensAtRepresentativeAndArrowsWrapInsideTheApp() {
         let deck = fixture()
         var frames: [CGRect] = []

@@ -38,7 +38,7 @@ enum AppLetters {
 
     // Prefer the active Latin layout. For non-Latin input sources use the
     // physical ANSI letter position, without changing the user's input source.
-    private static func letter(for event: NSEvent) -> String? {
+    static func letter(for event: NSEvent) -> String? {
         if let text = event.charactersIgnoringModifiers?.uppercased(), alphabet.contains(text) {
             return text
         }
@@ -46,7 +46,7 @@ enum AppLetters {
     }
 
     // Resolve the current layout without posting an event. Shortcut IDs 1 and 2
-    // are reserved for the two directions of Control-Option-Tab.
+    // are reserved for the two directions of the alternate shortcut.
     static func alternateKeys(for letters: Set<String>) -> [UInt32: (code: Int, letter: String)] {
         guard !letters.isEmpty else { return [:] }
         var bindings = [UInt32: (code: Int, letter: String)]()

@@ -88,6 +88,9 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                 return event
             }
             if ZenStatusMenu.isSettingsShortcut(event) { self.openSettings(); return nil }
+            if SearchEditing.handle(event, in: self.panel, held: self.deck.held) { return nil }
+            if !self.deck.held, let editor = self.panel.firstResponder as? NSTextView,
+               editor.hasMarkedText() { return event }
             switch event.keyCode {
             case 53: self.dismiss()
             case 36, 76: self.finish(self.deck.selected)
@@ -101,7 +104,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                 self.deck.moveVertical(event.keyCode == 125 ? 1 : -1)
             case 48: self.deck.move(event.modifierFlags.contains(.shift) ? -1 : 1)
             case 49 where self.deck.held && !self.deck.commandHeld: self.stopHolding()
-            case 44 where self.deck.held: self.stopHolding()
+            case self.deck.searchShortcut.code where self.deck.held: self.stopHolding()
             default:
                 switch AppLetters.action(for: event, held: self.deck.held) {
                 case .minimize:
@@ -272,7 +275,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         handler = ZenHotKeyHandler(signature: 0x41545A31) { [weak self] id in
             guard let self else { return }
             if id == 1 || id == 2 {
-                self.cycle(backwards: id == 2)
+                self.cycle(backwards: id == 2, modifier: self.alternateShortcut.releaseKey)
             } else if self.panel.isKeyWindow, let binding = self.letterKeys[id] {
                 self.deck.jump(to: binding.letter)
             }
@@ -280,27 +283,31 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         bindKeys()
     }
 
-    // Some Control-Option chords never reach the nonactivating panel's local
+    // Some modifier chords never reach the nonactivating panel's local
     // key monitor. Register just the visible session's assigned letters.
     private func bindAlternateLetters() {
         letterKeys.removeAll()
         guard handler != nil, panel.isKeyWindow else { return }
         for (id, binding) in AppLetters.alternateKeys(for: deck.alternateLetters) {
-            if let key = ZenShortcut(keyCode: binding.code, modifiers: UInt32(controlKey | optionKey),
+            if let key = ZenShortcut(keyCode: binding.code, modifiers: alternateShortcut.modifiers,
                                      signature: 0x41545A31, id: id) {
                 letterKeys[id] = (key, binding.letter)
             }
         }
     }
 
-    private func bindKeys() {
-        guard handler != nil else { return }
-        for id: UInt32 in [1, 2] {
-            let mods = UInt32(controlKey | optionKey) | (id == 2 ? UInt32(shiftKey) : 0)
-            if let key = ZenShortcut(keyCode: kVK_Tab, modifiers: mods, signature: 0x41545A31, id: id) {
-                keys.append(key)
-            }
-        }
+    var alternateShortcut: AlternateShortcut {
+        AlternateShortcut(rawValue: defaults.string(forKey: "alternateShortcut") ?? "") ?? .controlOption
+    }
+
+    @discardableResult
+    func bindKeys(_ shortcut: AlternateShortcut? = nil) -> Bool {
+        guard handler != nil, !shortcutsPaused,
+              let pair = (shortcut ?? alternateShortcut).register({ mods, id in
+                  ZenShortcut(keyCode: kVK_Tab, modifiers: mods, signature: 0x41545A31, id: id)
+              }) else { return false }
+        keys = pair
+        return true
     }
 
     @MainActor @objc func statusClick() {
@@ -355,6 +362,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             candidates = pendingSelection == nil ? snapshot : []
         }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        deck.searchShortcut = SearchShortcut(rawValue: defaults.string(forKey: "searchShortcut") ?? "") ?? .slash
+        deck.windowShortcut = WindowShortcut(rawValue: defaults.string(forKey: "windowShortcut") ?? "") ?? .down
         deck.filters = preferences
         deck.displays = requested.trusted ? NSScreen.screens.map {
             WindowDisplay(name: $0.localizedName, frame: $0.accessibilityFrame)

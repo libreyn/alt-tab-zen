@@ -63,6 +63,8 @@ final class Deck: ObservableObject {
     @Published var held = false
     @Published var trusted = false
     var commandHeld = false
+    var searchShortcut: SearchShortcut = .slash
+    var windowShortcut: WindowShortcut = .down
     var filters = Filters()
     var choose: (Entry) -> Void = { _ in }
     var permissions: () -> Void = {}
@@ -107,7 +109,7 @@ final class Deck: ObservableObject {
             list.index = Selection.move(list.index, by: step, count: list.rows.count)
             list.anchor = list.index
             windowList = list
-        } else if step > 0 && canExpand {
+        } else if step == windowShortcut.step && canExpand {
             let apps = results
             guard let layout, apps.indices.contains(index) else { return }
             let rows = eligibleWindows(for: apps[index])
@@ -199,7 +201,7 @@ struct Palette: View {
                         Image(systemName: "magnifyingglass")
                         Text(title).lineLimit(1)
                         Spacer(minLength: 4)
-                        Text("/").font(.system(size: 13, weight: .medium))
+                        Text(deck.searchShortcut.rawValue).font(.system(size: 13, weight: .medium))
                             .frame(width: 21, height: 21)
                             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.secondary.opacity(0.35)))
                             .accessibilityHidden(true)
@@ -208,7 +210,7 @@ struct Palette: View {
                     .frame(maxHeight: .infinity).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).focusable(false)
-                .accessibilityLabel(title).accessibilityHint("Press slash to search")
+                .accessibilityLabel(title).accessibilityHint("Press \(deck.searchShortcut.name) to search")
             } else {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField(title, text: $deck.query)
@@ -271,7 +273,7 @@ struct Palette: View {
                             .lineLimit(1).truncationMode(.middle)
                         let count = deck.windowList?.rows.count ?? deck.eligibleWindows(for: app).count
                         if count > 1 {
-                            WindowCount(count: count, selection: deck.windowList?.index)
+                            WindowCount(count: count, selection: deck.windowList?.index, shortcut: deck.windowShortcut)
                         }
                     }
                 }
