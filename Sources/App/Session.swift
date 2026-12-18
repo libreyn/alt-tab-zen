@@ -70,6 +70,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             self.panel.invalidateShadow()
         }
         deck.permissions = { [weak self] in self?.permissions() }
+        deck.beginSearch = { [weak self] in self?.stopHolding() }
         deck.settings = { [weak self] in self?.openSettings() }
         if standalone {
             status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -383,7 +384,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
 
     private func installPalette() {
         let displayFrame = deck.displayFrame
-        let layout = StripLayout(count: deck.results.count, screenWidth: displayFrame.width, searching: !deck.held, iconSize: iconSize)
+        let layout = StripLayout(count: deck.results.count, screenWidth: displayFrame.width, iconSize: iconSize)
         deck.layout = layout
         let host = NSHostingView(rootView: Palette(deck: deck, layout: layout))
         host.sizingOptions = []

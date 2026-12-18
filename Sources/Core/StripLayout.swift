@@ -22,15 +22,16 @@ public struct StripLayout {
     public let captionHeight: CGFloat = 42
     public let topInset: CGFloat = 14
 
-    public init(count: Int, screenWidth: CGFloat, searching: Bool, iconSize: IconSize = .automatic) {
+    public init(count: Int, screenWidth: CGFloat, iconSize: IconSize = .automatic) {
         let limit = floor(screenWidth * 0.9)
         let available = max(1, limit - 36)
         let minimumTile = iconSize == .automatic ? 72 : iconSize.target
         slots = min(max(count, 1), max(1, Int((available + gap) / (minimumTile + gap))))
         tile = min(iconSize.target, floor((available + gap) / CGFloat(slots)) - gap)
         let width = 36 + CGFloat(slots) * (tile + gap) - gap
-        let minimum: CGFloat = searching ? 360 : (count == 0 ? 280 : 180)
-        size = CGSize(width: min(limit, max(width, minimum)), height: tile + captionHeight + topInset + (searching ? Self.searchHeader : 0))
+        // Reserve the same header before and after focusing the search field.
+        size = CGSize(width: min(limit, max(width, 360)),
+                      height: tile + captionHeight + topInset + Self.searchHeader)
     }
 
     public func visible(count: Int, selected: Int) -> Range<Int> {

@@ -45,7 +45,7 @@ final class WindowListTests: XCTestCase {
         deck.commandHeld = true
         deck.select(1)
         deck.displayFrame = CGRect(x: 0, y: 0, width: 1280, height: 800)
-        deck.layout = StripLayout(count: deck.results.count, screenWidth: deck.displayFrame.width, searching: false)
+        deck.layout = StripLayout(count: deck.results.count, screenWidth: deck.displayFrame.width)
         return deck
     }
 
@@ -245,7 +245,7 @@ extension WindowListTests {
         var pointer = NSPoint.zero
         let deck = fixture { pointer }
         deck.held = false
-        let layout = StripLayout(count: 3, screenWidth: 1280, searching: true, iconSize: .small)
+        let layout = StripLayout(count: 3, screenWidth: 1280, iconSize: .small)
         deck.layout = layout
         deck.query = "Browser"
         XCTAssertTrue(deck.showsSearchRows)
@@ -297,7 +297,7 @@ extension WindowListTests {
             if searching {
                 deck.held = false
                 deck.query = "pp"
-                deck.layout = StripLayout(count: 3, screenWidth: 1280, searching: true)
+                deck.layout = StripLayout(count: 3, screenWidth: 1280)
                 XCTAssertEqual(deck.results.count, 2)
             }
             let layout = try XCTUnwrap(deck.layout)

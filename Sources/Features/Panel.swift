@@ -67,6 +67,7 @@ final class Deck: ObservableObject {
     var choose: (Entry) -> Void = { _ in }
     var permissions: () -> Void = {}
     var settings: () -> Void = {}
+    var beginSearch: () -> Void = {}
 
     var results: [Entry] {
         filters.results(entries, query: query, trusted: trusted)
@@ -188,6 +189,42 @@ struct Palette: View {
         }
     }
 
+    private func searchHeader(count: Int) -> some View {
+        let title = deck.trusted ? "Search apps and windows" : "Search apps"
+        return HStack(spacing: 10) {
+            if deck.held {
+                // A button leaves keyboard focus with the switcher until search is requested.
+                Button(action: deck.beginSearch) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass")
+                        Text(title).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text("/").font(.system(size: 13, weight: .medium))
+                            .frame(width: 21, height: 21)
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.secondary.opacity(0.35)))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(.secondary)
+                    .frame(maxHeight: .infinity).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).focusable(false)
+                .accessibilityLabel(title).accessibilityHint("Press slash to search")
+            } else {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(title, text: $deck.query)
+                    .textFieldStyle(.plain).focused($editing).onAppear { editing = true }
+                if !deck.trusted {
+                    Button("Permissions", action: deck.permissions).buttonStyle(.plain)
+                }
+                if deck.showsSearchRows && count > layout.searchSlots {
+                    WindowCount(count: count, selection: deck.index)
+                }
+            }
+            ZenSettingsButton(action: deck.settings)
+        }
+        .font(.system(size: 16)).padding(.horizontal, 22).frame(height: StripLayout.searchHeader - 1)
+    }
+
     private var strip: some View {
         let rows = deck.results
         let visible = layout.visible(count: rows.count, selected: deck.anchor)
@@ -199,21 +236,8 @@ struct Palette: View {
             return entry.name + title + (hints[index].map { " · " + $0 } ?? "")
         }
         return VStack(spacing: 0) {
-            if !deck.held {
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(NSLocalizedString("Search apps and window titles", comment: ""), text: $deck.query)
-                        .textFieldStyle(.plain).focused($editing).onAppear { editing = true }
-                    if !deck.trusted {
-                        Button(NSLocalizedString("Permissions", comment: ""), action: deck.permissions).buttonStyle(.plain)
-                    }
-                    if deck.showsSearchRows && rows.count > layout.searchSlots {
-                        WindowCount(count: rows.count, selection: deck.index)
-                    }
-                    ZenSettingsButton(action: deck.settings)
-                }.font(.system(size: 16)).padding(.horizontal, 22).frame(height: StripLayout.searchHeader - 1)
-                Divider().frame(height: 1)
-            }
+            searchHeader(count: rows.count)
+            Divider().frame(height: 1)
             if rows.isEmpty {
                 Text(deck.query.isEmpty ? NSLocalizedString("No apps to switch to", comment: "") : NSLocalizedString("No matches", comment: ""))
                     .frame(maxHeight: .infinity)

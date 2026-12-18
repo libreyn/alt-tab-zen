@@ -55,7 +55,7 @@ shasum -a 256 -c AltTabZen-VERSION.dmg.sha256
 2. Right-click the menu bar icon and choose **Excluded Apps**. Check the apps you want to leave out.
 3. Hold ⌘ and press Tab. Move the pointer over an icon or keep pressing Tab. Release ⌘ to switch.
 
-To use the system switcher again, uncheck **Settings → Switcher → Use AltTabZen for ⌘Tab** or quit the app. Your keyboard mappings stay unchanged.
+To use the system switcher again, uncheck **Settings → Switcher → Replace macOS ⌘Tab** or quit the app. Your keyboard mappings stay unchanged.
 
 ### Update
 
@@ -77,7 +77,7 @@ With **One icon per app** enabled, hold ⌘ and press Tab to select an app. A **
 | Control + Option + Tab | Cycle forward. Keep Option held to keep the panel open |
 | Control + Option + Shift + Tab | Cycle backward |
 | Release Option | Switch to the selection |
-| / during Command + Tab or Space during Control + Option + Tab | Keep the panel open for search. Release modifiers before typing |
+| Click the search bar or press / in either switcher, or press Space during Control + Option + Tab | Keep the panel open for search. Release modifiers before typing |
 | Left / Right while cycling | Close the window list and move across the icon strip |
 | Up / Down in search, individual window mode or Control + Option + Tab | Move to the previous / next result |
 | Return / Esc | Confirm the selection / cancel the entire switch |
@@ -89,7 +89,7 @@ With **One icon per app** enabled, hold ⌘ and press Tab to select an app. A **
 
 ## Settings
 
-Right-click the menu bar icon and choose **Settings…**. Settings always opens on **Switcher**. Preview icon sizes and adjust shortcuts and grouping here. **System** contains login, Accessibility and update controls. **Window Filters** controls which windows appear. **Excluded Apps** and **App Rules** are directly accessible from the menu.
+Right-click the menu bar icon and choose **Settings…**. Settings always opens on **Switcher**. Choose an icon size, change grouping and check the switcher shortcuts here. **System** contains login, Accessibility and update controls. **Window Filters** controls which windows appear. **Excluded Apps** and **App Rules** are directly accessible from the menu.
 
 - **Launch at login** registers the installed app with macOS. If approval is pending, choose **Approve in Login Items…**.
 - The switcher follows the system appearance. **Icon size** offers Automatic, Small, Medium and Large. Automatic shrinks icons to fit more apps.
@@ -104,9 +104,9 @@ By default the palette shows one icon per app, skipping minimized windows and ap
 
 Use **Excluded Apps** to check apps to exclude. **Choose other apps…** adds apps from disk. Uncheck an app to restore it, even if it has quit. Preferences are local and survive relaunches.
 
-With Accessibility enabled, AltTabZen handles Command + Tab and Command + Shift + Tab while running. Uncheck **Settings → Switcher → Use AltTabZen for ⌘Tab** to restore the native switcher immediately. The app leaves hardware modifier mappings and system shortcut preferences untouched. The event tap checks Tab key codes and modifiers. It does not record typed text. If the tap is unavailable, the native switcher remains available.
+With Accessibility enabled, AltTabZen handles Command + Tab and Command + Shift + Tab while running. Uncheck **Settings → Switcher → Replace macOS ⌘Tab** to restore the native switcher immediately. The app leaves hardware modifier mappings and system shortcut preferences untouched. The event tap checks Tab key codes and modifiers. It does not record typed text. If the tap is unavailable, the native switcher remains available.
 
-Type to list every matching window, including multiple windows of one app. Clear the search to return to your usual grouping. With Accessibility off, only app names are searched. Each space-separated token must match the app name or window title. Literal matches come before initials such as “vs” for Visual Studio Code or “gc” for Google Chrome within each priority group. **Show last** still takes precedence. Search does not save queries or learn from past selections.
+The search bar stays visible above the icons. While cycling, letters still select assigned apps. Click the bar or press /, release the modifiers and type to list every matching window, including multiple windows of one app. Clear the search to return to your usual grouping. With Accessibility off, only app names are searched. Each space-separated token must match the app name or window title. Literal matches come before initials such as “vs” for Visual Studio Code or “gc” for Google Chrome within each priority group. **Show last** still takes precedence. Search does not save queries or learn from past selections.
 
 On one display, identical window titles in the same app show only a number such as **#1** or **#2**. On multiple displays, the label shows the display containing the window center. A number distinguishes unknown or repeated display names. This number is not a desktop identifier.
 

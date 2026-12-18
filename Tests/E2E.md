@@ -46,7 +46,7 @@ Run one interactive test at a time. Wait until the desktop is idle. Stop sending
 
 Run `swift test` for the unit suite and `swift test -c release` for the optimized suite. Report them separately from the installed-app checks. A green build or a successful helper launch alone cannot pass a case.
 
-Check Accessibility for both AltTabZen and the terminal or agent driving the UI. Verify **Settings → Switcher → Use AltTabZen for ⌘Tab** and **One icon per app**. In **Window Filters**, check **Skip apps without windows** and set **Minimized windows** to **Exclude** for the baseline. Record any changes and restore them. Keep the fixture windows on the same visible desktop and display. If settings cannot be changed safely, block only the cases that depend on them.
+Check Accessibility for both AltTabZen and the terminal or agent driving the UI. Verify **Settings → Switcher → Replace macOS ⌘Tab** and **One icon per app**. In **Window Filters**, check **Skip apps without windows** and set **Minimized windows** to **Exclude** for the baseline. Record any changes and restore them. Keep the fixture windows on the same visible desktop and display. If settings cannot be changed safely, block only the cases that depend on them.
 
 ### Shared menu and settings checks
 
@@ -63,7 +63,7 @@ Left-click the status icon and confirm app search opens. Press Escape without se
 | ATZ-005 | Full | Minimize all windows, then restore one | [Filters](CoreTests/FilterTests.swift) |
 | ATZ-006 | Full | Exclusions and title rules also affect search | [Filters](CoreTests/FilterTests.swift) |
 | ATZ-007 | Full | Current app window selection and the alternate shortcut | [Selection](CoreTests/SelectionTests.swift) |
-| ATZ-008 | Full | Settings preview and display filtering | [Strip layout](CoreTests/StripTests.swift) |
+| ATZ-008 | Full | Icon size and display filtering | [Strip layout](CoreTests/StripTests.swift) |
 | ATZ-009 | Smoke | Expand an app and switch to an individual window | [Window list](SettingsTests/WindowListTests.swift), [Layout](CoreTests/WindowListLayoutTests.swift) |
 | ATZ-010 | Full | Assign, use and clear a switcher letter | [Picker and jump](SettingsTests/WindowListTests.swift) |
 | ATZ-011 | Full | Recognize duplicate titles across displays | [Duplicate labels](SettingsTests/WindowListTests.swift) |
@@ -88,6 +88,8 @@ Require exit 0 and both `Kept minimized: true` and `focused sibling: true`. A va
 
 ### ATZ-003 · Group and search
 
+Hold Command and press Tab. Verify the search bar and slash hint are visible without a caret. Click the bar, then release Command. Within one second the field must have focus, the icons must stay in place and no app should activate. Type `zt wc` and confirm both ZenTarget windows appear. Escape cancels. Repeat with slash after expanding the ZenTarget list. The list must collapse as search takes focus. Repeat with Control-Option-Tab and Space. Verify normal release still switches when the bar is untouched. See [header hit testing](CoreTests/StripTests.swift).
+
 Left-click the AltTabZen icon to open **Search All Apps**. With an empty query, expect one ZenTarget icon. Type ZenTarget and expect two rows with separate titles. Repeat with the initials “zt wc” and verify both target rows. Clear the query and verify the single icon returns. Search for `ZenEmpty` and expect no match. Search for `ZenTarget check 1` and press Return only if the selected label identifies that fixture. The panel must close and window 1 must become main. Repeat with `ZenTarget check 2`. Record both resulting window numbers.
 
 ### ATZ-004 · Move the pointer between icons
@@ -108,9 +110,9 @@ Find `ZenTarget check 1` and verify its label before pressing Command-M. Reopen 
 
 Activate ZenTarget, then open **Current App Windows**. Both target windows must appear individually, with no ZenStart entry. Select window 1, confirm with Return and verify its main state. Activate ZenStart and hold Control-Option while pressing Tab. With ZenTarget selected, release Option to switch. Verify the frontmost app. Release any remaining test modifiers.
 
-### ATZ-008 · Preview size and constrain the display
+### ATZ-008 · Change icon size and constrain the display
 
-Open **Settings** and confirm it starts on **Switcher**. Compare **Small** and **Large** in both the preview and a freshly opened strip. Restore the original size. With two displays, enable **Only on display under pointer** and put both ZenTarget window centers on the second display. Open the switcher with the pointer on each display. ZenTarget must appear only on the second. Restore the filter and window positions. With one display report the size result separately and mark the display check BLOCKED.
+Open **Settings** and confirm it starts on **Switcher**. Verify **Replace macOS ⌘Tab**, the shortcut labels and the absence of a Preview section. Compare **Small** and **Large** by reopening the strip after each change. Restore the original size. With two displays, enable **Only on display under pointer** and put both ZenTarget window centers on the second display. Open the switcher with the pointer on each display. ZenTarget must appear only on the second. Restore the filter and window positions. With one display report the size result separately and mark the display check BLOCKED.
 
 ### ATZ-009 · Expand a grouped app
 

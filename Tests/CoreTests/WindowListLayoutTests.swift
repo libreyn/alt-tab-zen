@@ -6,7 +6,7 @@ final class WindowListLayoutTests: XCTestCase {
         for width: CGFloat in [640, 1451, 2560] {
             let screen = CGRect(x: -width, y: 80, width: width, height: 900)
             for apps in [1, 3, 30] {
-                let strip = StripLayout(count: apps, screenWidth: width, searching: false)
+                let strip = StripLayout(count: apps, screenWidth: width)
                 for index in 0..<apps {
                     let range = strip.visible(count: apps, selected: index)
                     let list = WindowListLayout(strip: strip, screen: screen, visible: range,
@@ -28,7 +28,7 @@ final class WindowListLayoutTests: XCTestCase {
 
     func testPagedRowsHitFromTopToBottomAndIgnoreGaps() {
         let screen = CGRect(x: 150, y: -340, width: 600, height: 340)
-        let strip = StripLayout(count: 4, screenWidth: screen.width, searching: false)
+        let strip = StripLayout(count: 4, screenWidth: screen.width)
         let list = WindowListLayout(strip: strip, screen: screen, visible: 0..<4, selected: 3, count: 30)
         XCTAssertTrue(screen.contains(list.panelFrame))
         XCTAssertLessThan(list.slots, 7)
