@@ -5,14 +5,18 @@ import ZenUI
 struct WindowCount: View {
     let count: Int
     let selection: Int?
-    var shortcut: WindowShortcut = .down
+    var shortcut: SwitcherKey = .down
 
     var body: some View {
         HStack(spacing: 3) {
             if let selection {
                 Text("\(selection + 1) / \(count)")
             } else {
-                Image(systemName: shortcut == .down ? "arrow.down" : "arrow.up")
+                if shortcut == .down || shortcut == .up {
+                    Image(systemName: shortcut == .down ? "arrow.down" : "arrow.up")
+                } else {
+                    Text(shortcut.label)
+                }
                 Text("\(count)")
             }
         }

@@ -4,6 +4,7 @@ import DeckCore
 import SwiftUI
 import XCTest
 import ZenUI
+import ZenSystem
 @testable import SwitchZenModule
 
 final class ShortcutTests: XCTestCase {
@@ -66,14 +67,153 @@ final class ShortcutTests: XCTestCase {
     }
 
     func testBothDirectionsMustRegisterAndReleaseTheCorrectModifier() {
-        for shortcut in AlternateShortcut.allCases {
+        for shortcut in [SwitcherKey.controlOption, SwitcherKey(kVK_ANSI_K, .option), SwitcherKey(kVK_Tab, .control)] {
             let pair = shortcut.register { modifiers, id in (modifiers, id) }
             XCTAssertEqual(pair?.map { $0.1 }, [1, 2])
             XCTAssertEqual(pair?.map { $0.0 }, [shortcut.modifiers, shortcut.modifiers | UInt32(shiftKey)])
-            XCTAssertEqual(shortcut.releaseKey, shortcut == .control ? .control : .option)
+            XCTAssertEqual(shortcut.releaseKey, shortcut.flags == .control ? .control : .option)
             for unavailable: UInt32 in [1, 2] {
                 XCTAssertNil(shortcut.register { _, id in id == unavailable ? nil : id })
             }
         }
+    }
+}
+
+extension ShortcutTests {
+    private func press(_ code: Int, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+            timestamp: 0, windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
+            isARepeat: false, keyCode: UInt16(code)))
+    }
+
+    @MainActor func testRecorderCapturesOneKeyOnlyAndCancelsOnEscapeOrLossOfFocus() throws {
+        _ = NSApplication.shared
+        let owner = Controller(preview: ZenServices(previewLogin: .off, trusted: true, updates: .unavailable))
+        let panel = ZenPanel()
+        panel.isReleasedWhenClosed = false
+        defer { panel.close() }
+        let button = RecordButton()
+        panel.contentView = button
+        button.owner = owner
+        button.slot = .alternate
+        var saved: [SwitcherKey] = []
+        button.commit = { saved.append($0) }
+        let event = try press(kVK_ANSI_K, flags: [.command, .option, .capsLock])
+        button.begin()
+        XCTAssertTrue(owner.recorder === button)
+        button.record(event)
+        button.record(event)
+        XCTAssertNil(owner.recorder)
+        XCTAssertEqual(saved, [SwitcherKey(kVK_ANSI_K, [.command, .option])])
+        button.begin()
+        button.record(try press(kVK_Escape))
+        button.begin()
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: panel)
+        button.record(event)
+        XCTAssertNil(owner.recorder)
+        XCTAssertEqual(saved.count, 1)
+        button.slot = .search
+        button.begin()
+        button.record(try press(kVK_ANSI_F, flags: .command))
+        XCTAssertEqual(saved.last, SwitcherKey(kVK_ANSI_F))
+    }
+
+    @MainActor func testCustomShortcutsAreScopedAndPreservePreviousChoices() throws {
+        _ = NSApplication.shared
+        let name = "test.shortcuts." + UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        store.set("⌥Tab", forKey: "alternateShortcut")
+        store.set(";", forKey: "searchShortcut")
+        store.set("↑", forKey: "windowShortcut")
+        let owner = Controller(preview: ZenServices(previewLogin: .off, trusted: true, updates: .unavailable),
+                               defaults: store)
+        XCTAssertEqual(owner.alternateShortcut, SwitcherKey(kVK_Tab, .option))
+        XCTAssertEqual(owner.searchShortcut, SwitcherKey(kVK_ANSI_Semicolon))
+        XCTAssertEqual(owner.windowShortcut, .up)
+        let alternate = SwitcherKey(kVK_ANSI_K, [.control, .command])
+        let search = SwitcherKey(kVK_ANSI_F)
+        let windows = SwitcherKey(kVK_ANSI_W, .shift)
+        store.set(alternate.rawValue, forKey: "alternateShortcut")
+        store.set(search.rawValue, forKey: "searchShortcut")
+        store.set(windows.rawValue, forKey: "windowShortcut")
+        let next = Controller(preview: owner.services, defaults: store)
+        XCTAssertEqual(next.alternateShortcut, alternate)
+        XCTAssertEqual(next.searchShortcut, search)
+        XCTAssertEqual(next.windowShortcut, windows)
+        XCTAssertNil(SwitcherKey(rawValue: "900:99"))
+        XCTAssertNil(SwitcherKey(rawValue: "3:100"))
+        let deck = next.deck
+        let event = try press(kVK_ANSI_F, flags: .command)
+        XCTAssertFalse(deck.matches(search, event))
+        deck.held = true
+        XCTAssertTrue(deck.matches(search, event))
+        XCTAssertFalse(deck.matches(windows, try press(kVK_ANSI_W, flags: .command)))
+        XCTAssertTrue(deck.matches(windows, try press(kVK_ANSI_W, flags: [.command, .shift])))
+        deck.cycleFlags = alternate.flags
+        XCTAssertTrue(deck.matches(search, try press(kVK_ANSI_F, flags: alternate.flags)))
+        XCTAssertTrue(deck.matches(search, try press(kVK_ANSI_F, flags: alternate.releaseKey)))
+    }
+
+    @MainActor func testConflictsAreRejectedInBothDirections() throws {
+        _ = NSApplication.shared
+        func conflict(_ slot: ShortcutSlot, _ key: SwitcherKey) -> String? {
+            slot.conflict(key, alternate: .controlOption, search: .slash, windows: .down, letters: ["F"])
+        }
+        XCTAssertNotNil(conflict(.alternate, SwitcherKey(kVK_ANSI_K)))
+        XCTAssertNotNil(conflict(.alternate, SwitcherKey(kVK_Tab, .command)))
+        XCTAssertNotNil(conflict(.alternate, SwitcherKey(kVK_ANSI_A, .command)))
+        XCTAssertNotNil(conflict(.windows, .slash))
+        XCTAssertNotNil(conflict(.search, .down))
+        XCTAssertNotNil(conflict(.search, SwitcherKey(kVK_ANSI_F)))
+        XCTAssertNil(conflict(.alternate, SwitcherKey(kVK_ANSI_K, [.option, .command])))
+        XCTAssertNil(conflict(.windows, SwitcherKey(kVK_ANSI_W)))
+        let picker = AppLetters.picker(for: "test.Files", rules: [:], reserved: ["F"])
+        XCTAssertEqual(picker.itemArray.first { $0.representedObject as? String == "F" }?.isEnabled, false)
+        let withShift = SwitcherKey(kVK_ANSI_K, [.command, .shift])
+        XCTAssertEqual(withShift.register { _, id in id }, [1])
+        XCTAssertEqual(withShift.releaseKey, .command)
+    }
+}
+
+extension ShortcutTests {
+    @MainActor func testSettingsWriteTheNewKeyAndKeepItAfterConflict() throws {
+        _ = NSApplication.shared
+        let name = "test.settings." + UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        let services = ZenServices(previewLogin: .off, trusted: true, updates: .unavailable)
+        let owner = Controller(preview: services, defaults: store)
+        let panel = ZenPanel()
+        panel.isReleasedWhenClosed = false
+        defer { panel.close() }
+        let view = SwitcherSettings(owner: owner, services: services).defaultAppStorage(store)
+        let host = NSHostingView(rootView: view)
+        panel.setContentSize(host.fittingSize)
+        panel.contentView = host
+        func layout() {
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        func find(_ view: NSView, _ slot: ShortcutSlot) -> RecordButton? {
+            if let button = view as? RecordButton, button.slot == slot { return button }
+            return view.subviews.lazy.compactMap { find($0, slot) }.first
+        }
+        for _ in 0..<3 { layout() }
+        let search = try XCTUnwrap(find(host, .search))
+        search.begin()
+        search.record(try press(kVK_ANSI_F))
+        layout()
+        XCTAssertEqual(owner.searchShortcut, SwitcherKey(kVK_ANSI_F))
+        let windows = try XCTUnwrap(find(host, .windows))
+        windows.begin()
+        windows.record(try press(kVK_ANSI_F))
+        layout()
+        XCTAssertEqual(owner.windowShortcut, .down)
+        windows.begin()
+        windows.record(try press(kVK_ANSI_W))
+        layout()
+        XCTAssertEqual(owner.windowShortcut, SwitcherKey(kVK_ANSI_W))
+        XCTAssertNil(owner.recorder)
     }
 }

@@ -7,7 +7,7 @@ extension Controller {
         let alert = NSAlert()
         alert.messageText = NSLocalizedString("Switch apps with SwitchZen", comment: "")
         let name = ZenPermissions.accessibilityName()
-        alert.informativeText = String(format: NSLocalizedString("setup.message", comment: ""), name, alternateShortcut.rawValue)
+        alert.informativeText = String(format: NSLocalizedString("setup.message", comment: ""), name, alternateShortcut.label)
         alert.addButton(withTitle: NSLocalizedString("Open Settings…", comment: ""))
         alert.addButton(withTitle: NSLocalizedString("Not now", comment: ""))
         NSApp.activate()

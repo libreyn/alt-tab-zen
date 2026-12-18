@@ -59,7 +59,7 @@ Left-click the status icon and confirm app search opens. Press Escape without se
 
 Use synthetic text. In Search All Apps, type `Switch` followed by two Korean syllables, press ⌘A, and type a new query. Only the new query should remain. Check that ⌘Z and ⇧⌘Z also restore the matching results. Repeat via ⌘Tab and the search shortcut after releasing Command. An assigned A should still select its app while cycling. With a Korean composition active, pressing Return to commit text should leave search open.
 
-Record the three shortcut choices. Choose ⌥Tab, semicolon and ↑. Confirm the menu, search hint and window badge match. Check forward and Shift-reverse cycling, commit on Option release, and ↑ to expand grouped windows during ⌘Tab. Use both arrows inside the list. Verify typing a semicolon in search edits the query. Check persistence after reopening Settings. If a shortcut is already registered elsewhere, confirm both directions stay on the previous keys. Restore the original choices before other cases.
+Record the three shortcut choices. Click each shortcut and record ⌥K, semicolon and ↑. Confirm a plain letter is rejected for global switching. Press Esc while recording and verify no change. Confirm the menu, search hint and window badge match. Check forward and Shift-reverse cycling, commit on Option release, and ↑ to expand grouped windows during ⌘Tab. Use both arrows inside the list. Verify typing a semicolon in search edits the query. Check persistence after reopening Settings. If a shortcut is already registered elsewhere, confirm both directions stay on the previous keys. Reset each shortcut, check the default values and restore the original choices before other cases.
 
 ## 3. Case index
 

@@ -5,16 +5,17 @@ enum AppLetters {
     static let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)
 
     // The menu disables a letter in use instead of silently taking it away.
-    static func picker(for id: String, rules: [String: AppRule]) -> NSPopUpButton {
+    static func picker(for id: String, rules: [String: AppRule], reserved: Set<String> = []) -> NSPopUpButton {
         let popup = NSPopUpButton()
         popup.autoenablesItems = false
         popup.addItem(withTitle: "None")
         for letter in alphabet {
             let other = rules.first { $0.key != id && $0.value.letter == letter }
             let label = letter == "M" ? "M (Shift-M during ⌘Tab)" : letter
-            popup.addItem(withTitle: label + (other.map { " — " + $0.value.name } ?? ""))
+            let owner = reserved.contains(letter) ? "Switcher shortcut" : other?.value.name
+            popup.addItem(withTitle: label + (owner.map { " — " + $0 } ?? ""))
             popup.lastItem?.representedObject = letter
-            popup.lastItem?.isEnabled = other == nil
+            popup.lastItem?.isEnabled = owner == nil
             if rules[id]?.letter == letter { popup.selectItem(at: popup.numberOfItems - 1) }
         }
         popup.setAccessibilityLabel("Switcher letter")

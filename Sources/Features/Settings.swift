@@ -23,10 +23,10 @@ struct SwitcherSettings: View {
     @ObservedObject var services: ZenServices
     var initial: ZenSection = .primary
     @AppStorage("useCommandTab") private var commandTab = true
-    @AppStorage("alternateShortcut") private var alternate: AlternateShortcut = .controlOption
-    @AppStorage("searchShortcut") private var search: SearchShortcut = .slash
-    @AppStorage("windowShortcut") private var windows: WindowShortcut = .down
-    @State private var unavailable: AlternateShortcut?
+    @AppStorage("alternateShortcut") private var alternate: SwitcherKey = .controlOption
+    @AppStorage("searchShortcut") private var search: SwitcherKey = .slash
+    @AppStorage("windowShortcut") private var windows: SwitcherKey = .down
+    @State private var shortcutError: String?
     @AppStorage("groupApps") private var grouped = true
     @AppStorage("alwaysShowSearchBar") private var alwaysShowSearchBar = true
     @AppStorage("iconSize") private var size = "automatic"
@@ -41,7 +41,7 @@ struct SwitcherSettings: View {
 
     var body: some View {
         ZenSettings(tabs: ZenTabs("Switcher", "Window Filters"), services: services, height: 510,
-                    accessibilityHint: "Enable access for ⌘Tab and individual windows. \(alternate.rawValue) can still switch apps.",
+                    accessibilityHint: "Enable access for ⌘Tab and individual windows. \(alternate.label) can still switch apps.",
                     permissions: owner.permissions, initial: initial) { section in
             Form {
                 if section == .primary { switcher } else { windowFilters }
@@ -90,31 +90,48 @@ struct SwitcherSettings: View {
             }
         }
         Section {
-            Picker("Alternate switcher", selection: Binding(get: { alternate }, set: { choice in
-                guard choice != alternate else { unavailable = nil; return }
-                if owner.bindKeys(choice) {
-                    alternate = choice
-                    unavailable = nil
-                } else {
-                    unavailable = choice
-                }
-            })) {
-                ForEach(AlternateShortcut.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .disabled(owner.shortcutsPaused)
-            Picker("Search", selection: $search) {
-                ForEach(SearchShortcut.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
+            shortcutRow(.alternate, $alternate)
+                .disabled(owner.shortcutsPaused)
+            shortcutRow(.search, $search)
             if grouped && commandTab && services.trusted {
-                Picker("Show windows during ⌘Tab", selection: $windows) {
-                    ForEach(WindowShortcut.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
+                shortcutRow(.windows, $windows)
             }
         } header: {
             Text("Switcher shortcuts")
         } footer: {
-            if let unavailable {
-                Text("\(unavailable.rawValue) unavailable. Kept \(alternate.rawValue).").foregroundStyle(.orange)
+            if let shortcutError {
+                Text(shortcutError).foregroundStyle(.orange)
+            } else {
+                Text("Click to change a shortcut. Esc cancels.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func shortcutRow(_ slot: ShortcutSlot, _ binding: Binding<SwitcherKey>) -> some View {
+        let current = binding.wrappedValue
+        func apply(_ key: SwitcherKey) {
+            shortcutError = nil
+            guard current != key else { return }
+            let assigned = Set(owner.appRules.values.compactMap(\.letter))
+            if let error = slot.conflict(key, alternate: alternate, search: search, windows: windows,
+                                         letters: assigned) {
+                shortcutError = error
+            } else if slot == .alternate && !owner.bindKeys(key) {
+                shortcutError = "Shortcut unavailable. Kept \(current.label)."
+            } else {
+                binding.wrappedValue = key
+            }
+        }
+
+        return LabeledContent(slot.rawValue) {
+            HStack(spacing: 8) {
+                ShortcutRecorder(owner: owner, slot: slot, key: current, commit: apply)
+                    .frame(width: 136, height: 24)
+                Button { apply(slot.initial) } label: { Image(systemName: "arrow.counterclockwise") }
+                    .buttonStyle(.borderless).disabled(current == slot.initial)
+                    .accessibilityLabel("Reset \(slot.rawValue)")
+                    .help("Reset to \(slot.initial.label)")
             }
         }
     }

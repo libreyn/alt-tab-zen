@@ -71,9 +71,12 @@ For installations using the current bundle ID, Sparkle checks GitHub Releases da
 
 Left-click the menu bar icon to open Search All Apps. Right-click for quick actions, settings and quit.
 
-The table shows the defaults. In **Settings → Switcher → Switcher shortcuts**, choose ⌃⌥Tab, ⌥Tab or ⌃Tab for the alternate switcher. Hold Option (Control for ⌃Tab) and add Shift to reverse. If either direction is unavailable, the previous shortcut stays in place. Choosing ⌃Tab overrides tab switching in apps such as browsers.
+The table shows the defaults. In **Settings → Switcher → Switcher shortcuts**, click a shortcut and press the new keys. Press Esc to cancel, or click the reset arrow to restore that row. Each shortcut is saved locally.
 
-During a switch, start search with `/`, `;` or `'` and choose ↓ or ↑ to expand grouped windows during ⌘Tab. The panel shows the selected keys. Once the search field is active, ⌘A selects the query. Use ⌘X, ⌘C, ⌘V, ⌘Z and ⇧⌘Z to edit it. App letters only run while cycling.
+- **Alternate switcher** opens SwitchZen from any app. Include Control, Option or Command, for example ⌥K. Add Shift to cycle backward. If Shift is part of your shortcut, use ← to go back. Release Option to switch, or Control if Option is absent, or Command if neither is used. Registration failures keep the previous shortcut. A global shortcut can override a regular app command.
+- **Search** and **Show windows during ⌘Tab** work inside the switcher. Press a key such as F or W. Command is already held during ⌘Tab. The search bar and window badge show the new keys. App letters and occupied switcher keys are unavailable.
+
+Once the search field is active, ⌘A selects the query. Use ⌘X, ⌘C, ⌘V, ⌘Z and ⇧⌘Z to edit it. App letters only run while cycling.
 
 With **One icon per app** enabled, hold ⌘ and press Tab to select an app. A **↓ 3** badge means three windows match your filters. Press ↓ to open the list with the most recent match selected. Use ↑ or ↓ to choose a window, then release ⌘ to switch. With only one match, the badge stays hidden and ↓ leaves the selection in place.
 
@@ -97,13 +100,13 @@ With **One icon per app** enabled, hold ⌘ and press Tab to select an app. A **
 
 ## Settings
 
-Right-click the menu bar icon and choose **Settings…**. Settings always opens on **Switcher**. Choose an icon size, change grouping and check the switcher shortcuts here. **System** contains login, Accessibility and update controls. **Window Filters** controls which windows appear. **Excluded Apps** and **App Rules** are directly accessible from the menu.
+Right-click the menu bar icon and choose **Settings…**. Settings always opens on **Switcher**. Choose an icon size, change grouping and record the switcher shortcuts here. **System** contains login, Accessibility and update controls. **Window Filters** controls which windows appear. **Excluded Apps** and **App Rules** are directly accessible from the menu.
 
 - **Launch at login** registers the installed app with macOS. If approval is pending, choose **Approve in Login Items…**.
 - The switcher follows the system appearance. Drag **Icon size** to set a tile size from 64 to 144 pt. The number updates as you drag. Reset to fit more apps automatically, up to 112 pt. Existing Small, Medium and Large choices carry over as 72, 96 and 128 pt.
 - Turn off **Always show search bar** for a compact switcher. Press / while cycling to open search even when the bar is hidden.
 - **Minimized windows** and **Hidden apps** each offer Show, Show last and Exclude. An ordinary matching window takes priority over a deferred one when grouping.
-- **App Rules → an app → Switcher letter** assigns an optional A–Z shortcut. Choose **None** to clear it. Letters already assigned to another app are unavailable. During ⌘Tab or ⌃⌥Tab, press the letter shown on the icon to jump to the first eligible result for that app. Use Shift-M during ⌘Tab to preserve ⌘M for minimization. During ⌃⌥Tab you can keep both modifiers down or release Control first. SwitchZen temporarily registers Control-Option combinations only for assigned apps in the current list and removes them on search or dismissal. If another utility owns a combination, release Control and keep Option held. Letters never launch apps or intercept typing outside the held switcher.
+- **App Rules → an app → Switcher letter** assigns an optional A–Z shortcut. Choose **None** to clear it. Letters already assigned to another app are unavailable. During ⌘Tab or ⌃⌥Tab, press the letter shown on the icon to jump to the first eligible result for that app. Use Shift-M during ⌘Tab to preserve ⌘M for minimization. During ⌃⌥Tab you can keep both modifiers down or release Control first. SwitchZen temporarily registers the alternate modifier combination only for assigned apps in the current list and removes them on search or dismissal. If another utility owns a combination, release Control and keep Option held. Letters never launch apps or intercept typing outside the held switcher.
 - **App rules** lets you exclude full-screen windows, apps without windows, or windows matching a case-insensitive title fragment per app. You can also pause both shortcuts while the app is active or in full screen. Reset clears that app’s rule. Global exclusions still apply.
 - **Only on display under pointer** checks the window center. **Only windows on visible desktops** matches on-screen windows by process and bounds. This excludes hidden and minimized windows and can confuse identically positioned windows from the same app on different desktops. Both filters omit windows with unknown geometry.
 

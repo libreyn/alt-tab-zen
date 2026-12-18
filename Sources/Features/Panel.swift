@@ -63,8 +63,9 @@ final class Deck: ObservableObject {
     @Published var held = false
     @Published var trusted = false
     var commandHeld = false
-    var searchShortcut: SearchShortcut = .slash
-    var windowShortcut: WindowShortcut = .down
+    var cycleFlags: NSEvent.ModifierFlags = .command
+    var searchShortcut: SwitcherKey = .slash
+    var windowShortcut: SwitcherKey = .down
     var filters = Filters()
     var choose: (Entry) -> Void = { _ in }
     var permissions: () -> Void = {}
@@ -103,26 +104,40 @@ final class Deck: ObservableObject {
         return individual.results(siblings, query: query, trusted: trusted)
     }
 
-    func moveVertical(_ step: Int) {
+    func matches(_ key: SwitcherKey, _ event: NSEvent) -> Bool {
+        guard held, event.keyCode == key.code else { return false }
+        if windowList != nil && (key.code == SwitcherKey.down.code || key.code == SwitcherKey.up.code) {
+            return false
+        }
+        let flags = event.modifierFlags.intersection(SwitcherKey.supported)
+        return flags.subtracting(cycleFlags.subtracting(key.flags)) == key.flags
+    }
+
+    func moveVertical(_ step: Int, allowExpansion: Bool = true) {
         if var list = windowList {
             pointer = mouseLocation()
             list.index = Selection.move(list.index, by: step, count: list.rows.count)
             list.anchor = list.index
             windowList = list
-        } else if step == windowShortcut.step && canExpand {
-            let apps = results
-            guard let layout, apps.indices.contains(index) else { return }
-            let rows = eligibleWindows(for: apps[index])
-            guard rows.count > 1 else { return }
-            let bounds = WindowListLayout(strip: layout, screen: displayFrame,
-                                          visible: layout.visible(count: apps.count, selected: anchor),
-                                          selected: index, count: rows.count)
-            pointer = mouseLocation()
-            windowList = WindowList(rows: rows, layout: bounds)
-            resize(bounds.panelFrame)
+        } else if allowExpansion, windowShortcut == (step > 0 ? .down : .up) && canExpand {
+            expandWindows()
         } else {
             move(step)
         }
+    }
+
+    func expandWindows() {
+        guard canExpand, windowList == nil else { return }
+        let apps = results
+        guard let layout, apps.indices.contains(index) else { return }
+        let rows = eligibleWindows(for: apps[index])
+        guard rows.count > 1 else { return }
+        let bounds = WindowListLayout(strip: layout, screen: displayFrame,
+                                      visible: layout.visible(count: apps.count, selected: anchor),
+                                      selected: index, count: rows.count)
+        pointer = mouseLocation()
+        windowList = WindowList(rows: rows, layout: bounds)
+        resize(bounds.panelFrame)
     }
 
     func collapse() {
@@ -201,8 +216,8 @@ struct Palette: View {
                         Image(systemName: "magnifyingglass")
                         Text(title).lineLimit(1)
                         Spacer(minLength: 4)
-                        Text(deck.searchShortcut.rawValue).font(.system(size: 13, weight: .medium))
-                            .frame(width: 21, height: 21)
+                        Text(deck.searchShortcut.label).font(.system(size: 13, weight: .medium))
+                            .padding(.horizontal, 4).frame(minWidth: 21, minHeight: 21)
                             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.secondary.opacity(0.35)))
                             .accessibilityHidden(true)
                     }

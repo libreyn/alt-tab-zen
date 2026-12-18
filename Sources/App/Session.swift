@@ -31,6 +31,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         self.defaults = defaults
     }
 
+    weak var recorder: RecordButton?
     var settingsWindow: NSWindow?
     let deck = Deck()
     let panel = ZenPanel()
@@ -78,6 +79,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                                     target: self, action: #selector(statusClick))
         }
         commandTab.cycle = { [weak self] backwards in
+            if let recorder = self?.recorder { recorder.cancel(); return }
             self?.cycle(backwards: backwards, modifier: .command)
         }
         registerKeys()
@@ -91,6 +93,18 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             if SearchEditing.handle(event, in: self.panel, held: self.deck.held) { return nil }
             if !self.deck.held, let editor = self.panel.firstResponder as? NSTextView,
                editor.hasMarkedText() { return event }
+            if self.deck.held {
+                if self.deck.matches(self.deck.searchShortcut, event) {
+                    self.stopHolding()
+                    return nil
+                }
+                if self.deck.commandHeld, self.deck.trusted, self.deck.filters.groupApps,
+                   self.deck.windowList == nil, self.deck.matches(self.deck.windowShortcut, event) {
+                    guard ZenPermissions.live.isTrusted else { self.refresh(); return nil }
+                    self.deck.expandWindows()
+                    return nil
+                }
+            }
             switch event.keyCode {
             case 53: self.dismiss()
             case 36, 76: self.finish(self.deck.selected)
@@ -101,10 +115,9 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                     self.refresh()
                     return nil
                 }
-                self.deck.moveVertical(event.keyCode == 125 ? 1 : -1)
+                self.deck.moveVertical(event.keyCode == 125 ? 1 : -1, allowExpansion: false)
             case 48: self.deck.move(event.modifierFlags.contains(.shift) ? -1 : 1)
             case 49 where self.deck.held && !self.deck.commandHeld: self.stopHolding()
-            case self.deck.searchShortcut.code where self.deck.held: self.stopHolding()
             default:
                 switch AppLetters.action(for: event, held: self.deck.held) {
                 case .minimize:
@@ -139,7 +152,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
                 precondition(self.deck.selected == nil)
                 self.deck.query = ""
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    let ok = self.keys.count == 2 && self.panel.isVisible && self.panel.isKeyWindow
+                    let ok = !self.keys.isEmpty && self.panel.isVisible && self.panel.isKeyWindow
                         && self.deck.selected != nil
                     print("cmdTab=\(self.commandTab.active) hotkeys=\(self.keys.count) visible=\(self.panel.isVisible) key=\(self.panel.isKeyWindow) entries=\(self.deck.results.count) raw=\(self.deck.entries.count) AX=\(self.deck.trusted)")
                     self.dismiss()
@@ -248,6 +261,7 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        recorder?.cancel()
         handler = nil
         keys.removeAll()
         commandTab.update(enabled: false)
@@ -275,7 +289,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         handler = ZenHotKeyHandler(signature: 0x41545A31) { [weak self] id in
             guard let self else { return }
             if id == 1 || id == 2 {
-                self.cycle(backwards: id == 2, modifier: self.alternateShortcut.releaseKey)
+                if let recorder = self.recorder { recorder.cancel(); return }
+                self.cycle(backwards: id == 2, modifier: self.alternateShortcut.releaseKey, alternate: true)
             } else if self.panel.isKeyWindow, let binding = self.letterKeys[id] {
                 self.deck.jump(to: binding.letter)
             }
@@ -296,15 +311,24 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         }
     }
 
-    var alternateShortcut: AlternateShortcut {
-        AlternateShortcut(rawValue: defaults.string(forKey: "alternateShortcut") ?? "") ?? .controlOption
+    var alternateShortcut: SwitcherKey {
+        SwitcherKey(rawValue: defaults.string(forKey: "alternateShortcut") ?? "") ?? .controlOption
+    }
+
+    var searchShortcut: SwitcherKey {
+        SwitcherKey(rawValue: defaults.string(forKey: "searchShortcut") ?? "") ?? .slash
+    }
+
+    var windowShortcut: SwitcherKey {
+        SwitcherKey(rawValue: defaults.string(forKey: "windowShortcut") ?? "") ?? .down
     }
 
     @discardableResult
-    func bindKeys(_ shortcut: AlternateShortcut? = nil) -> Bool {
+    func bindKeys(_ shortcut: SwitcherKey? = nil) -> Bool {
+        let candidate = shortcut ?? alternateShortcut
         guard handler != nil, !shortcutsPaused,
-              let pair = (shortcut ?? alternateShortcut).register({ mods, id in
-                  ZenShortcut(keyCode: kVK_Tab, modifiers: mods, signature: 0x41545A31, id: id)
+              let pair = candidate.register({ mods, id in
+                  ZenShortcut(keyCode: Int(candidate.code), modifiers: mods, signature: 0x41545A31, id: id)
               }) else { return false }
         keys = pair
         return true
@@ -330,14 +354,14 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
     @objc func search() { show(held: false) }
     @objc func current() { show(held: false, currentOnly: true) }
 
-    func cycle(backwards: Bool, modifier: NSEvent.ModifierFlags = .option) {
+    func cycle(backwards: Bool, modifier: NSEvent.ModifierFlags = .option, alternate: Bool = false) {
         guard !shortcutsPaused else { return }
         if panel.isVisible { deck.move(backwards ? -1 : 1) }
-        else { show(held: true, backwards: backwards, modifier: modifier) }
+        else { show(held: true, backwards: backwards, modifier: modifier, alternate: alternate) }
     }
 
     func show(held: Bool, backwards: Bool = false, currentOnly: Bool = false,
-              modifier: NSEvent.ModifierFlags = .option) {
+              modifier: NSEvent.ModifierFlags = .option, alternate: Bool = false) {
         let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let requested = context
         pendingSelection = nil
@@ -362,8 +386,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
             candidates = pendingSelection == nil ? snapshot : []
         }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
-        deck.searchShortcut = SearchShortcut(rawValue: defaults.string(forKey: "searchShortcut") ?? "") ?? .slash
-        deck.windowShortcut = WindowShortcut(rawValue: defaults.string(forKey: "windowShortcut") ?? "") ?? .down
+        deck.searchShortcut = searchShortcut
+        deck.windowShortcut = windowShortcut
         deck.filters = preferences
         deck.displays = requested.trusted ? NSScreen.screens.map {
             WindowDisplay(name: $0.localizedName, frame: $0.accessibilityFrame)
@@ -374,7 +398,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         if currentOnly { deck.filters.groupApps = false }
         deck.entries = candidates.filter { !$0.app.isTerminated && (!currentOnly || $0.pid == pid) }
         deck.query = ""
-        deck.commandHeld = modifier == .command
+        deck.commandHeld = modifier == .command && !alternate
+        deck.cycleFlags = alternate ? alternateShortcut.flags : modifier
         deck.held = held
         let rows = deck.results
         deck.select(held ? Selection.start(active: rows.firstIndex { $0.pid == pid },
