@@ -97,7 +97,8 @@ final class FilterTests: XCTestCase {
     }
 
     func testIconSizesAndHover() {
-        for (size, target) in zip(IconSize.allCases, [78, 72, 96, 128]) {
+        for (stored, target) in zip(["automatic", "small", "medium", "large", "89"], [78, 72, 96, 128, 89]) {
+            let size = IconSize(stored: stored)
             let layout = StripLayout(count: 30, screenWidth: 1040, iconSize: size)
             XCTAssertEqual(layout.tile, CGFloat(target))
             XCTAssertLessThanOrEqual(layout.size.width, 936)

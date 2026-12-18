@@ -24,7 +24,8 @@ struct SwitcherSettings: View {
     var initial: ZenSection = .primary
     @AppStorage("useCommandTab") private var commandTab = true
     @AppStorage("groupApps") private var grouped = true
-    @AppStorage("iconSize") private var size = IconSize.automatic.rawValue
+    @AppStorage("alwaysShowSearchBar") private var alwaysShowSearchBar = true
+    @AppStorage("iconSize") private var size = "automatic"
     @AppStorage("hideWindowless") private var windowless = true
     @AppStorage("hideFullscreen") private var fullscreen = false
     @AppStorage("visibleSpacesOnly") private var visibleSpaces = false
@@ -49,17 +50,34 @@ struct SwitcherSettings: View {
             .onChange(of: visibleSpaces) { _,_ in owner.changed() }
     }
 
+    private var sizeSlider: some View {
+        let iconSize = IconSize(stored: size)
+        let range = IconSize.range
+        let points = Binding<Double>(get: { Double(iconSize.target) },
+                                     set: { size = String(Int($0.rounded())) })
+        return HStack(spacing: 8) {
+            Slider(value: points, in: Double(range.lowerBound)...Double(range.upperBound)) {
+                Text("Icon size")
+            }
+            .labelsHidden().frame(width: 148)
+            .accessibilityValue("\(iconSize.target) points")
+            Text(iconSize == .automatic ? "≤\(iconSize.target) pt" : "\(iconSize.target) pt")
+                .monospacedDigit().frame(width: 56, alignment: .trailing)
+            Button { size = "automatic" } label: { Image(systemName: "arrow.counterclockwise") }
+                .buttonStyle(.borderless).disabled(iconSize == .automatic)
+                .accessibilityLabel("Reset to automatic sizing")
+                .help("Automatically fit icons up to 112 pt")
+        }
+    }
+
     @ViewBuilder private var switcher: some View {
         Section {
             Toggle(isOn: $commandTab) { Label("Replace macOS ⌘Tab", systemImage: "command") }
             Toggle(isOn: $grouped) { Label("One icon per app", systemImage: "square.stack") }
-            LabeledContent {
-                Picker("Icon size", selection: $size) {
-                    ForEach(IconSize.allCases, id: \.rawValue) {
-                        Text($0 == .automatic ? "Auto" : $0.rawValue.capitalized).tag($0.rawValue)
-                    }
-                }.labelsHidden().pickerStyle(.segmented).frame(width: 240)
-            } label: { Label("Icon size", systemImage: "square.grid.2x2") }
+            Toggle(isOn: $alwaysShowSearchBar) {
+                Label("Always show search bar", systemImage: "magnifyingglass")
+            }
+            LabeledContent { sizeSlider } label: { Label("Icon size", systemImage: "square.grid.2x2") }
         } header: {
             Text("Switching")
         } footer: {

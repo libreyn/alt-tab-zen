@@ -112,7 +112,9 @@ Activate ZenTarget, then open **Current App Windows**. Both target windows must 
 
 ### ATZ-008 · Change icon size and constrain the display
 
-Open **Settings** and confirm it starts on **Switcher**. Verify **Replace macOS ⌘Tab**, the shortcut labels and the absence of a Preview section. Compare **Small** and **Large** by reopening the strip after each change. Restore the original size. With two displays, enable **Only on display under pointer** and put both ZenTarget window centers on the second display. Open the switcher with the pointer on each display. ZenTarget must appear only on the second. Restore the filter and window positions. With one display report the size result separately and mark the display check BLOCKED.
+Open **Settings** and confirm it starts on **Switcher**. Verify **Replace macOS ⌘Tab**, the shortcut labels and the absence of a Preview section. Record the original size and search preference. Drag **Icon size** to 64, 103 and 144 pt. Confirm the readout changes and reopen the strip to compare sizes. Reopen settings to confirm the last value. Reset and verify automatic sizing up to 112 pt. Turn **Always show search bar** off, open both switchers and verify the header is absent. Press slash and release the modifiers. Search must remain open and accept typing. Escape, turn the setting back on and check that the header returns. Restore the original settings.
+
+With two displays, enable **Only on display under pointer** and put both ZenTarget window centers on the second display. Open the switcher with the pointer on each display. ZenTarget must appear only on the second. Restore the filter and window positions. With one display report the size result separately and mark the display check BLOCKED.
 
 ### ATZ-009 · Expand a grouped app
 

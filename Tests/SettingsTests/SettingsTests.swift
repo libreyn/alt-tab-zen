@@ -15,6 +15,30 @@ private final class SnapshotDefaults: UserDefaults {
 }
 
 final class SettingsTests: XCTestCase {
+    @MainActor func testSearchPreferenceOnlyHidesTheBarDuringCycling() throws {
+        _ = NSApplication.shared
+        let name = "test.switcher." + UUID().uuidString
+        let store = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { store.removePersistentDomain(forName: name) }
+        let services = ZenServices(previewLogin: .off, trusted: true, updates: .unavailable)
+        let owner = Controller(preview: services, defaults: store)
+        owner.deck.held = true
+        XCTAssertTrue(owner.showsSearchBar)
+        store.set(false, forKey: "alwaysShowSearchBar")
+        XCTAssertFalse(owner.showsSearchBar)
+        owner.deck.held = false
+        XCTAssertTrue(owner.showsSearchBar)
+        store.set("small", forKey: "iconSize")
+        XCTAssertEqual(owner.iconSize.points, 72)
+        store.set("103", forKey: "iconSize")
+        let next = Controller(preview: services, defaults: store)
+        next.deck.held = true
+        XCTAssertFalse(next.showsSearchBar)
+        XCTAssertEqual(next.iconSize.points, 103)
+        store.set("automatic", forKey: "iconSize")
+        XCTAssertNil(next.iconSize.points)
+    }
+
     @MainActor func testCommandTabFallsBackWhenPausedDisabledOrUntrusted() {
         XCTAssertTrue(Controller.shouldInterceptCommandTab(paused: false, trusted: true, enabled: true))
         XCTAssertFalse(Controller.shouldInterceptCommandTab(paused: false, trusted: false, enabled: true))

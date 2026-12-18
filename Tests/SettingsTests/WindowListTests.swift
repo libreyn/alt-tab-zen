@@ -245,7 +245,7 @@ extension WindowListTests {
         var pointer = NSPoint.zero
         let deck = fixture { pointer }
         deck.held = false
-        let layout = StripLayout(count: 3, screenWidth: 1280, iconSize: .small)
+        let layout = StripLayout(count: 3, screenWidth: 1280, iconSize: IconSize(points: 72))
         deck.layout = layout
         deck.query = "Browser"
         XCTAssertTrue(deck.showsSearchRows)

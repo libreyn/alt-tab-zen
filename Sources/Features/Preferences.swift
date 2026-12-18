@@ -3,7 +3,11 @@ import DeckCore
 
 extension Controller {
     var iconSize: IconSize {
-        IconSize(rawValue: defaults.string(forKey: "iconSize") ?? "") ?? .automatic
+        IconSize(stored: defaults.string(forKey: "iconSize") ?? "automatic")
+    }
+
+    var showsSearchBar: Bool {
+        !deck.held || (defaults.object(forKey: "alwaysShowSearchBar") as? Bool ?? true)
     }
 
     var appRules: [String: AppRule] {

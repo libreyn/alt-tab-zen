@@ -25,10 +25,10 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
         defaults = context.defaults
     }
 
-    init(preview: ZenServices) {
+    init(preview: ZenServices, defaults: UserDefaults = .standard) {
         environment = nil
         services = preview
-        defaults = .standard
+        self.defaults = defaults
     }
 
     var settingsWindow: NSWindow?
@@ -384,7 +384,8 @@ final class Controller: NSObject, ZenSession, NSWindowDelegate {
 
     private func installPalette() {
         let displayFrame = deck.displayFrame
-        let layout = StripLayout(count: deck.results.count, screenWidth: displayFrame.width, iconSize: iconSize)
+        let layout = StripLayout(count: deck.results.count, screenWidth: displayFrame.width,
+                                 showsSearchBar: showsSearchBar, iconSize: iconSize)
         deck.layout = layout
         let host = NSHostingView(rootView: Palette(deck: deck, layout: layout))
         host.sizingOptions = []

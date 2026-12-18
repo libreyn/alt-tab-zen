@@ -236,8 +236,10 @@ struct Palette: View {
             return entry.name + title + (hints[index].map { " · " + $0 } ?? "")
         }
         return VStack(spacing: 0) {
-            searchHeader(count: rows.count)
-            Divider().frame(height: 1)
+            if layout.showsSearchBar {
+                searchHeader(count: rows.count)
+                Divider().frame(height: 1)
+            }
             if rows.isEmpty {
                 Text(deck.query.isEmpty ? NSLocalizedString("No apps to switch to", comment: "") : NSLocalizedString("No matches", comment: ""))
                     .frame(maxHeight: .infinity)

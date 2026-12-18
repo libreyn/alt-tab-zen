@@ -19,7 +19,7 @@ final class StripTests: XCTestCase {
     }
 
     func testSearchHeaderIsReservedAndNeverSelectsAnIcon() {
-        for size in IconSize.allCases {
+        for size in [IconSize.automatic, IconSize(points: 64), IconSize(points: 144)] {
             for count in [0, 1, 8, 50] {
                 let strip = StripLayout(count: count, screenWidth: 1024, iconSize: size)
                 let bodyHeight = strip.tile + strip.topInset + strip.captionHeight
@@ -30,6 +30,23 @@ final class StripTests: XCTestCase {
                 XCTAssertNil(strip.hitTest(header, visible: icons))
                 XCTAssertNil(strip.searchHit(header, visible: strip.searchRange(count: count, anchor: 0)))
             }
+        }
+    }
+
+    func testCompactStripAndSliderBounds() {
+        XCTAssertEqual(IconSize(stored: "invalid"), .automatic)
+        XCTAssertEqual(IconSize(stored: "automatic"), .automatic)
+        XCTAssertEqual(IconSize(stored: "-1").points, 64)
+        XCTAssertEqual(IconSize(stored: "500").points, 144)
+        for value in IconSize.range {
+            let size = IconSize(stored: String(value))
+            let compact = StripLayout(count: 1, screenWidth: 1280, showsSearchBar: false, iconSize: size)
+            let full = StripLayout(count: 1, screenWidth: 1280, iconSize: size)
+            XCTAssertFalse(compact.showsSearchBar)
+            XCTAssertEqual(compact.tile, CGFloat(value))
+            XCTAssertEqual(full.tile, compact.tile)
+            XCTAssertEqual(compact.size.height + StripLayout.searchHeader, full.size.height)
+            XCTAssertLessThan(compact.size.width, full.size.width)
         }
     }
 
