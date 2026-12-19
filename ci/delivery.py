@@ -180,8 +180,7 @@ def publish(previous, folder):
     check(not r.release_for(tag), "Existing release or draft requires inspection")
     check(not r.api("git/matching-refs/tags/" + tag), "Tag already exists")
     r.gh("create", tag, "--draft", "--target", sha, "--title", f"{r.APP} {p[r.VERSION]}",
-         "--generate-notes", "--notes", "Developer ID signed and notarized. Users of the former bundle ID "
-         "must quit the previous app and install this DMG once. Check Accessibility and login settings.",
+         "--generate-notes", "--notes", "Developer ID signed and notarized.",
          *(folder / name for name in sorted(digests)))
     draft = r.wait_for_draft(tag, sha, assets=digests)
     draft_ok(draft, tag, sha, digests)

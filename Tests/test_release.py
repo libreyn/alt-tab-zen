@@ -48,12 +48,41 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(r.BASE + "/releases/download/v$version", (r.ROOT / "sign-release.sh").read_text())
         self.assertEqual(self.original["CFBundleIdentifier"], "com.thezensuite.SwitchZen")
         self.assertEqual(self.original["SUPublicEDKey"], "umFU+BcyGo4jHjQNpJZuniHfJi2znCPoNKyWMyvZt6g=")
-        migration = (r.ROOT / "Sources/App/BundleMigration.swift").read_text()
-        self.assertIn(f'static let previous = "{spec["sparkleSigningAccount"]}"', migration)
-        self.assertIn(f'static let current = "{spec["bundleID"]}"', migration)
+        module = (r.ROOT / "Sources/App/SwitchZenModule.swift").read_text()
+        self.assertIn(f'public let id = "{spec["bundleID"]}"', module)
         script = (r.ROOT / "sign-release.sh").read_text()
-        self.assertIn("plutil -extract sparkleSigningAccount raw ZenApp.json", script)
         self.assertIn("<sparkle:bundleIdentifier>$bundle</sparkle:bundleIdentifier>", script)
+
+    def test_local_signing_requires_an_external_account_and_matching_key(self):
+        # Simulate the temporary checkout and fail before any real signing tools run.
+        source = self.root / "checkout"
+        subprocess.run(["git", "init", "-q", source], check=True)
+        signer = self.root / "sign-release.sh"
+        signer.write_bytes((r.ROOT / signer.name).read_bytes())
+        def invoke(**env):
+            return subprocess.run(["bash", signer, "dev", source], cwd=self.root,
+                                  env={"PATH": "/usr/bin:/bin", **env}, text=True, capture_output=True)
+        missing = invoke()
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("SWITCHZEN_SPARKLE_ACCOUNT", missing.stderr)
+        subprocess.run(["git", "-C", source, "config", "--local", "switchzen.sparkleAccount", "fixture"], check=True)
+        dev = self.root / "dist/dev"
+        dev.mkdir(parents=True)
+        (dev / f"SwitchZen-{self.original[r.VERSION]}-dev.dmg").write_bytes(b"fixture")
+        (self.root / "ZenApp.json").write_bytes((r.ROOT / "ZenApp.json").read_bytes())
+        tools = self.root / ".build/artifacts/bin"
+        tools.mkdir(parents=True)
+        generate = tools / "generate_appcast"
+        generate.write_text("#!/bin/bash\ntouch signing-attempted\n")
+        generate.chmod(0o755)
+        lookup = tools / "generate_keys"
+        lookup.write_text('#!/bin/bash\necho "$@" > lookup.log\necho wrong-key\n')
+        lookup.chmod(0o755)
+        for env, label in [({}, "fixture"), ({"SWITCHZEN_SPARKLE_ACCOUNT": "override"}, "override")]:
+            result = invoke(**env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual((self.root / "lookup.log").read_text().strip(), f"--account {label} -p")
+            self.assertFalse((self.root / "signing-attempted").exists())
 
     def test_publication_checks_previous_bundle(self):
         with patch.object(r, "git", return_value=plistlib.dumps(self.original).decode()):
@@ -176,7 +205,7 @@ class ReleaseTests(unittest.TestCase):
                 dist = r.package(self.root, self.original, notarized=notarized)
                 self.assertEqual(dist, self.root / folder)
                 self.assertEqual([c.args for c in run.call_args_list],
-                                 [("./build.sh", mode), ("./sign-release.sh", mode)])
+                                 [("./build.sh", mode), ("./sign-release.sh", mode, str(r.ROOT))])
                 verify.assert_called_once_with(dist / r.files(self.original[r.VERSION])[0],
                                                self.original, notarized=notarized, src=self.root)
 

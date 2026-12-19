@@ -32,7 +32,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.p[r.BUILD], str(self.build + 1))
         self.assertEqual(d.candidate(self.tag)[r.BUILD], str(self.build + 2))
         self.assertTrue(self.p["SUFeedURL"].endswith("/latest/download/appcast-v2.xml"))
-        self.assertNotEqual(d.SPEC["sparkleSigningAccount"], self.p["CFBundleIdentifier"])
+        self.assertNotIn("sparkleSigningAccount", d.SPEC)
         self.assertEqual(self.p["SUPublicEDKey"], r.info(r.ROOT)["SUPublicEDKey"])
         for invalid in ["v0.0.0", "v1000.0.0", "latest", "v1.2.3\n", "v1.2.3-beta"]:
             with self.assertRaises(ValueError):

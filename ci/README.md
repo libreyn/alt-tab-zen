@@ -30,7 +30,12 @@ for field in APPLE_P12_PASSWORD APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID; do
 done
 ~~~
 
-Use the exact `sparkleSigningAccount` in ZenApp.json. Never generate a replacement. The following optional Bash example uses the pinned Sparkle tool from a trusted, resolved checkout. It exports this app's key only for the duration of the upload. Run it yourself once per product, only after verifying the target.
+For local signing, set `git config --local switchzen.sparkleAccount ACCOUNT` to the
+existing Sparkle Keychain account label, or export `SWITCHZEN_SPARKLE_ACCOUNT`.
+Store only the label, never key material. The signer checks the public key against
+Info.plist before signing. GitHub Actions uses the existing release secret directly.
+
+The following optional Bash example uses the pinned Sparkle tool from a trusted, resolved checkout. It exports this app's key only for the duration of the upload. Run it yourself once per product, only after verifying the target.
 
 ~~~bash
 (
@@ -38,7 +43,8 @@ Use the exact `sparkleSigningAccount` in ZenApp.json. Never generate a replaceme
     umask 077
     repo=$(plutil -extract repository raw ZenApp.json)
     test "$(gh repo view --json nameWithOwner --jq .nameWithOwner)" = "$repo"
-    account=$(plutil -extract sparkleSigningAccount raw ZenApp.json)
+    account=${SWITCHZEN_SPARKLE_ACCOUNT:-$(git config --local --get switchzen.sparkleAccount)}
+    test -n "$account"
     tool=.build/artifacts/zen-kit/Sparkle/bin/generate_keys
     test "$("$tool" --account "$account" -p)" = "$(plutil -extract SUPublicEDKey raw Info.plist)"
     tmp=$(mktemp -d)
@@ -71,7 +77,6 @@ Publish the same signed SwitchZen feed as appcast-v2.xml and appcast.xml using t
 Use `thezensuite/switch-zen`, `SwitchZen` and `com.thezensuite.SwitchZen` for the repository,
 assets and bundle. Preserve the original Keychain account for the existing Sparkle key.
 Confirm the app check selects `./build.sh dev` and verifies both arm64 and x86_64.
-For v0.5.4 and earlier, install manually once and check Accessibility and login separately.
 
 ## Optional Zen Suite plugin
 

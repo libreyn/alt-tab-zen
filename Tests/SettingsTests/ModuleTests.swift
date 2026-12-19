@@ -10,7 +10,7 @@ final class ModuleTests: XCTestCase {
         let host = try ZenModuleHost(modules: [module], services: services)
         XCTAssertEqual(module.id, "com.thezensuite.SwitchZen")
         XCTAssertEqual(module.name, "SwitchZen")
-        XCTAssertEqual(module.legacyIDs, ["com.thezensuite.AltTabZen", "io.github.chanjeon-dev.AltTabZen"])
+        XCTAssertTrue(module.legacyIDs.isEmpty)
         XCTAssertFalse(host.isEnabled(module.id))
         XCTAssertNil(host.settingsView(for: module.id))
         try await host.disable(module.id)
