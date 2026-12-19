@@ -174,7 +174,7 @@ def package(src, p, *, notarized):
     run("./build.sh", mode, cwd=src)
     dist = src / ("dist/release" if notarized else "dist")
     # Sparkle and SHA-256 must cover the final bytes, including the stapled ticket.
-    run("./sign-release.sh", mode, cwd=src)
+    run("./sign-release.sh", mode, str(ROOT), cwd=src)
     verify(dist, p)
     verify_payload(dist / files(p[VERSION])[0], p, notarized=notarized, src=src)
     return dist

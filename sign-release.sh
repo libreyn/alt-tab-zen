@@ -2,6 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export LC_ALL=C
+# A local rehearsal signs from a temporary copy outside the source checkout.
+account=${SWITCHZEN_SPARKLE_ACCOUNT:-$(git -C "${2:-.}" config --local --get switchzen.sparkleAccount || true)}
+: "${account:?Set switchzen.sparkleAccount in local Git config or export SWITCHZEN_SPARKLE_ACCOUNT}"
 version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
 asset="$(plutil -extract assetPrefix raw ZenApp.json)-$version.dmg"
 case "${1:-release}" in
@@ -20,8 +23,6 @@ out="dist/$(dirname "$name")"
 (cd "$out" && shasum -a 256 -c "$asset.sha256")
 tools=$(dirname "$(find .build/artifacts -name generate_appcast -type f -print -quit)")
 bundle=$(plutil -extract CFBundleIdentifier raw Info.plist)
-# Keep the existing signing key. Only the generated feed follows the new bundle ID.
-account=$(plutil -extract sparkleSigningAccount raw ZenApp.json)
 expected=$(plutil -extract SUPublicEDKey raw Info.plist)
 test "$("$tools/generate_keys" --account "$account" -p)" = "$expected"
 stage=$(mktemp -d)

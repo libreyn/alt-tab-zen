@@ -8,7 +8,7 @@ Record the output of `sw_vers`, hardware architecture, app build and whether thi
 
 With access unavailable, verify that the system retains Command-Tab. If an approved separate test account grants access, verify shortcut interception and fallback after access is lost. Record the keyboard layout and display arrangement.
 
-For an authorized upgrade test, record the original version, signing requirement, shortcut settings, exclusions and login status on a disposable Mac running v0.5.4. Quit the old app and install the new DMG manually. Verify only one copy runs. Check the SwitchZen name in the status item, menu header, settings and Quit action. Verify the prior preferences, login registration, Accessibility status and keyboard switching after relaunch. Report any new permission prompt separately. Do not infer upgrade success from a development bundle or a matching identifier.
+For an authorized upgrade test, start from v0.5.5 or later on a disposable Mac. Record the signing requirement, shortcut settings, exclusions and login status. Install a newer signed build and verify only one copy runs. Confirm that SwitchZen retains its own settings, login registration, Accessibility status and keyboard switching after relaunch. Report any new permission prompt separately.
 
 ## 1. Choose a scope
 

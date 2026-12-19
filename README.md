@@ -18,8 +18,6 @@ SwitchZen shows one icon per app by default. If two of your three browser window
 <!-- zen-downloads -->
 <!-- /zen-downloads -->
 
-**Upgrading from v0.5.4 or earlier?** Quit the old copy and install the latest DMG manually once. Check Accessibility and Launch at login after opening SwitchZen.
-
 Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon and Intel Macs. You don’t need Xcode to install it.
 
 1. Download the DMG under **Assets** on the latest release page. The source archives contain code only.
@@ -48,9 +46,7 @@ To use the system switcher again, uncheck **Settings → Switcher → Replace ma
 
 ### Update
 
-For versions before 0.3.0, quit the app, download the latest DMG, and replace the app in Applications. Launch the new copy. If ⌘Tab still opens the system switcher, remove the previous entry in **Accessibility** with **−**, then use **+** to add the installed copy again. Ad hoc signatures can change with each build.
-
-For installations using the current bundle ID, Sparkle checks GitHub Releases daily and downloads signed updates for installation on quit. Open **Settings → System** to disable **Auto Update** or use **Check Now**. Both the feed and disk image must pass signature verification.
+Sparkle checks GitHub Releases daily and downloads signed updates for installation on quit. Open **Settings → System** to disable **Auto Update** or use **Check Now**. Both the feed and disk image must pass signature verification.
 
 ## Controls
 
@@ -159,15 +155,15 @@ The app pins [ZenKit](https://github.com/thezensuite/zen-kit) in Swift Package M
 
 Run `swift test` for the logic and offscreen UI tests. CI runs on Apple silicon and Intel for macOS 15 and 26, and on Apple silicon for macOS 27. Each host compares synthetic views against its reviewed [reference set](https://github.com/thezensuite/zen-kit/blob/ecd4b0d5fe8db76eda55b4eb88c61ca8e301ee9b/DESIGN.md#compatibility), checks the deployment target of both slices of the universal app and verifies the disk image checksum. Test macOS 14 separately on a Mac or VM running Sonoma. Run `python3 -B Tests/verify_app.py` after resolving dependencies to check metadata, the icon master and tracked text. [Device E2E](Tests/E2E.md) is separate.
 
-### Bundle migration
+### App identity
 
-The standalone app and its Zen Suite module use `com.thezensuite.SwitchZen`. On first launch the app imports missing settings from the previous domain without changing it. macOS may request Accessibility access again. The signed feeds and DMG use the same existing Sparkle key.
+The standalone app and its Zen Suite module use `com.thezensuite.SwitchZen`. SwitchZen reads only its own settings. The feed and disk image use the same Sparkle signing key.
 
 ### Release automation
 
 Releases are explicit. Follow the [release workflow](ci/README.md) to rehearse a signed and notarized build, then publish the same verified files. Merging into `main` does not publish an update.
 
-For a local rehearsal, run `./release.py patch` on a clean feature branch with the existing Sparkle key. To submit a local candidate to Apple without publishing, set `SIGN_IDENTITY` to the full Developer ID Application identity and `NOTARY_PROFILE` to the name of a local notarytool Keychain profile, then run `./release.py patch --notarize`. The script verifies the stapled DMG before generating the checksum and Sparkle signatures. Keep local artifacts in `dist/releases/`. The legacy local publication command requires direct branch updates and is incompatible with protected main.
+For a local rehearsal, run `./release.py patch` on a clean feature branch with the [local signing account configured](ci/README.md#one-time-setup). To submit a local candidate to Apple without publishing, set `SIGN_IDENTITY` to the full Developer ID Application identity and `NOTARY_PROFILE` to the name of a local notarytool Keychain profile, then run `./release.py patch --notarize`. The script verifies the stapled DMG before generating the checksum and Sparkle signatures. Keep local artifacts in `dist/releases/`. The legacy local publication command requires direct branch updates and is incompatible with protected main.
 
 ## License
 
