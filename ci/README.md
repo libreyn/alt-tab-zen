@@ -57,7 +57,7 @@ A merge never publishes an app. Pull requests exercise all supported CI platform
 3. Run **publish** with that ID, the same main commit, previous tag and bump. A Linux job checks the successful signing run and manifest, verifies the four draft assets and promotes the rehearsed files. It refuses stale commits, changed tags, existing drafts or releases, mismatched versions and expired artifacts.
 4. Confirm the public tag, checksum, stapled ticket, Gatekeeper assessment, Sparkle signatures and website links. A new release requires a new commit.
 
-The legacy signed feed stays frozen. The new bundle uses appcast-v2.xml and its existing signing key. Marketing versions increase independently per app. Sparkle builds preserve the previous patch sequence, reserving 1,000 patch slots per minor and 1,000 minors per major. No version commit is needed.
+Publish the same signed SwitchZen feed as appcast-v2.xml and appcast.xml using the existing signing key. Marketing versions increase independently per app. Sparkle builds preserve the previous patch sequence, reserving 1,000 patch slots per minor and 1,000 minors per major. No version commit is needed.
 
 ## Recovery
 
@@ -68,16 +68,10 @@ The legacy signed feed stays frozen. The new bundle uses appcast-v2.xml and its 
 
 ## SwitchZen compatibility
 
-Use `thezensuite/switch-zen` for GitHub API calls, checkout, OIDC and new download URLs. Keep
-`com.thezensuite.AltTabZen` as the app and settings identity, and keep the original Sparkle
-signing account. Keep the release DMG and checksum prefix from `ZenApp.json` even
-though the signed app inside is `SwitchZen.app`. The signed `ci/legacy.xml` is frozen byte for byte, including its historic
-URL. Never reuse the old repository slug. Earlier clients need GitHub redirects to fetch
-their feed and enclosures. Check both the old and new endpoints before a release.
-
-Confirm the app check selects `./build.sh dev`, verifies arm64 and x86_64 at the declared
-minimum OS, and uploads the image from `dist/dev`. A signed upgrade from v0.5.3 needs
-a separate device check for replacement, login, Accessibility and preference retention.
+Use `thezensuite/switch-zen`, `SwitchZen` and `com.thezensuite.SwitchZen` for the repository,
+assets and bundle. Preserve the original Keychain account for the existing Sparkle key.
+Confirm the app check selects `./build.sh dev` and verifies both arm64 and x86_64.
+For v0.5.4 and earlier, install manually once and check Accessibility and login separately.
 
 ## Optional Zen Suite plugin
 
@@ -93,6 +87,5 @@ For an initial backfill or retry, dispatch **Zen Suite plugin** on main. It
 selects only the latest published stable release. Confirm its tag and SHA first.
 An existing plugin is a no-op. A changed SDK requires a new reviewed pin.
 
-The catalog, signing requirement and plugin filename retain the API 1 identifier
-`AltTabZen`. The plugin displays SwitchZen and uses `SwitchZenModule`. Keep the
+Use the SwitchZen identity for the catalog, signature and API 1 plugin. Keep the
 SDK and registry in sync on the new repository slug before dispatching the plugin.

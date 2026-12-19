@@ -2,19 +2,24 @@ import DeckCore
 import Foundation
 
 enum BundleMigration {
-    static let current = "com.thezensuite.AltTabZen"
+    static let current = "com.thezensuite.SwitchZen"
+    static let priorRelease = "com.thezensuite.AltTabZen"
     static let previous = "io.github.chanjeon-dev.AltTabZen"
     private static let marker = "zenSuitePreferencesImported"
     private static let keys = [
+        "alternateShortcut", "searchShortcut", "windowShortcut", "alwaysShowSearchBar",
         "useCommandTab", "groupApps", "iconSize", "hideWindowless",
         "hideFullscreen", "visibleSpacesOnly", "currentScreen", "hideMinimized",
         "minimizedLast", "hideHidden", "hiddenLast", "appRules",
         "excludedApps", "SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUSendProfileInfo"
     ]
 
-    static func run(defaults: UserDefaults = .standard, source: String = previous, target: String = current) {
+    static func run(defaults: UserDefaults = .standard, source: String = priorRelease, target: String = current) {
         let existing = defaults.persistentDomain(forName: target) ?? [:]
-        guard existing[marker] == nil, let old = defaults.persistentDomain(forName: source) else { return }
+        guard existing[marker] == nil else { return }
+        let fallback = source == priorRelease ? previous : source
+        guard let old = defaults.persistentDomain(forName: source)
+                ?? defaults.persistentDomain(forName: fallback) else { return }
         var result = [String: Any]()
         for key in keys where existing[key] == nil {
             result[key] = old[key]

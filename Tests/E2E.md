@@ -8,7 +8,7 @@ Record the output of `sw_vers`, hardware architecture, app build and whether thi
 
 With access unavailable, verify that the system retains Command-Tab. If an approved separate test account grants access, verify shortcut interception and fallback after access is lost. Record the keyboard layout and display arrangement.
 
-For an authorized upgrade test, record the original version, signing requirement, shortcut settings, exclusions and login status on a disposable Mac running v0.5.3. Verify a signed update leaves only one running app. Check the SwitchZen name in the status item, menu header, settings and Quit action. Verify the prior preferences, login registration, Accessibility status and keyboard switching after relaunch. Report any new permission prompt separately. Do not infer upgrade success from a development bundle or a matching identifier.
+For an authorized upgrade test, record the original version, signing requirement, shortcut settings, exclusions and login status on a disposable Mac running v0.5.4. Quit the old app and install the new DMG manually. Verify only one copy runs. Check the SwitchZen name in the status item, menu header, settings and Quit action. Verify the prior preferences, login registration, Accessibility status and keyboard switching after relaunch. Report any new permission prompt separately. Do not infer upgrade success from a development bundle or a matching identifier.
 
 ## 1. Choose a scope
 
@@ -37,7 +37,7 @@ Run this read-only preflight. Stop the installed-app checks if the process or bu
   test "$app" != "$exe"
   echo "$app"
   test "$(plutil -extract CFBundleDisplayName raw "$app/Contents/Info.plist")" = SwitchZen
-  test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = com.thezensuite.AltTabZen
+  test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = com.thezensuite.SwitchZen
   plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"
   plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"
 )

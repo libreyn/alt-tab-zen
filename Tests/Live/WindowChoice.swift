@@ -18,7 +18,7 @@ import AppKit
             fixture(count, interactive: CommandLine.arguments.contains("--interactive"))
             return
         }
-        let id = "com.thezensuite.AltTabZen"
+        let id = "com.thezensuite.SwitchZen"
         let matches = NSRunningApplication.runningApplications(withBundleIdentifier: id)
         guard matches.count == 1, let app = matches.first,
               app.executableURL?.lastPathComponent == "SwitchZen" else {

@@ -2,19 +2,15 @@ import XCTest
 import ZenModule
 import ZenSystem
 import SwitchZenModule
-import AltTabModule
 
 final class ModuleTests: XCTestCase {
     @MainActor func testInertRegistration() async throws {
         let module = SwitchZenModule()
         let services = ZenServices(previewLogin: .off, trusted: false, updates: .unavailable)
         let host = try ZenModuleHost(modules: [module], services: services)
-        XCTAssertEqual(module.id, "com.thezensuite.AltTabZen")
+        XCTAssertEqual(module.id, "com.thezensuite.SwitchZen")
         XCTAssertEqual(module.name, "SwitchZen")
-        XCTAssertEqual(module.legacyIDs, ["io.github.chanjeon-dev.AltTabZen"])
-        let legacy = AltTabModule()
-        XCTAssertEqual(legacy.id, module.id)
-        XCTAssertEqual(legacy.name, module.name)
+        XCTAssertEqual(module.legacyIDs, ["com.thezensuite.AltTabZen", "io.github.chanjeon-dev.AltTabZen"])
         XCTAssertFalse(host.isEnabled(module.id))
         XCTAssertNil(host.settingsView(for: module.id))
         try await host.disable(module.id)

@@ -38,19 +38,19 @@ class DeliveryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.candidate(invalid)
 
-    def test_rename_preserves_updates_from_the_last_branded_release(self):
-        candidate = d.candidate("v0.5.3")
-        self.assertEqual(candidate["CFBundleIdentifier"], "com.thezensuite.AltTabZen")
+    def test_new_identity_continues_the_build_sequence(self):
+        candidate = d.candidate("v0.5.4")
+        self.assertEqual(candidate["CFBundleIdentifier"], "com.thezensuite.SwitchZen")
         self.assertEqual(candidate["CFBundleExecutable"], "SwitchZen")
-        self.assertGreater(int(candidate[r.BUILD]), 11)
+        self.assertEqual(int(candidate[r.BUILD]), 13)
         self.assertTrue(r.UNIVERSAL)
         self.assertEqual(candidate["SUFeedURL"],
                          "https://github.com/thezensuite/switch-zen/releases/latest/download/appcast-v2.xml")
         version = candidate[r.VERSION]
-        self.assertEqual(r.files(version)[0], f"AltTabZen-{version}.dmg")
-        self.assertEqual(d.baseline(), ("0.5.1", 9))
+        self.assertEqual(r.files(version)[0], f"SwitchZen-{version}.dmg")
+        self.assertEqual(d.baseline(), ("0.5.4", 12))
 
-    def test_switchzen_registry_uses_the_original_plugin_identity(self):
+    def test_switchzen_registry_uses_the_product_identity(self):
         workflows = r.ROOT / ".github/workflows"
         for file in ("build.yml", "plugin.yml", "registry.yml"):
             self.assertIn(f"github.repository == '{r.REPO}'", (workflows / file).read_text())
@@ -96,7 +96,6 @@ class DeliveryTests(unittest.TestCase):
         name, checksum, _ = r.files(self.p[r.VERSION])
         (self.out / name).write_bytes(b"test")
         (self.out / checksum).write_text(f"{r.digest(self.out / name)}  {name}\n")
-        (self.out / d.OLD).write_bytes(d.LEGACY.read_bytes())
         channel = ET.Element("channel")
         ET.SubElement(channel, r.SPARKLE + "bundleIdentifier").text = self.p["CFBundleIdentifier"]
         item = ET.SubElement(channel, "item")
@@ -110,6 +109,7 @@ class DeliveryTests(unittest.TestCase):
         rss = ET.Element("rss")
         rss.append(channel)
         ET.ElementTree(rss).write(self.out / d.FEED)
+        (self.out / d.MIRROR).write_bytes((self.out / d.FEED).read_bytes())
         return d.verify_set(self.out, self.p)
 
     def test_no_extra_files_or_tampering(self):
