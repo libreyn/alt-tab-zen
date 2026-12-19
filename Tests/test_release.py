@@ -36,7 +36,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(r.APP, "SwitchZen")
         self.assertEqual(r.REPO, "thezensuite/switch-zen")
         self.assertEqual(spec["product"], r.APP)
-        self.assertEqual(r.ASSET_PREFIX, "AltTabZen")
+        self.assertEqual(r.ASSET_PREFIX, "SwitchZen")
         for file in ("build.sh", "sign-release.sh"):
             self.assertIn("plutil -extract assetPrefix raw ZenApp.json", (r.ROOT / file).read_text())
         self.assertEqual(spec["module"], "SwitchZenModule")
@@ -46,7 +46,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(f'`{spec["bundleID"]}`', (r.ROOT / "README.md").read_text())
         self.assertEqual(self.original["SUFeedURL"], r.BASE + "/releases/latest/download/appcast.xml")
         self.assertIn(r.BASE + "/releases/download/v$version", (r.ROOT / "sign-release.sh").read_text())
-        self.assertEqual(self.original["CFBundleIdentifier"], "com.thezensuite.AltTabZen")
+        self.assertEqual(self.original["CFBundleIdentifier"], "com.thezensuite.SwitchZen")
         self.assertEqual(self.original["SUPublicEDKey"], "umFU+BcyGo4jHjQNpJZuniHfJi2znCPoNKyWMyvZt6g=")
         migration = (r.ROOT / "Sources/App/BundleMigration.swift").read_text()
         self.assertIn(f'static let previous = "{spec["sparkleSigningAccount"]}"', migration)
@@ -82,15 +82,11 @@ class ReleaseTests(unittest.TestCase):
         latest = readme.split("<!-- zen-downloads -->")[1].split("<!-- /zen-downloads -->")[0]
         self.assertNotIn(r.files(original[r.VERSION])[0], latest)
         self.assertIn(f"[Download SwitchZen {self.version}]", latest)
-        archived = f"{r.BASE}/releases/download/v0.5.1/AltTabZen-0.5.1.dmg"
-        self.assertIn(archived + ")", readme)
-        self.assertIn(archived + ".sha256)", readme)
         following = r.next_version(self.version, "patch")
         r.bump(self.root, following)
         rewritten = (self.root / "README.md").read_text()
         self.assertNotIn(r.files(self.version)[0], rewritten)
-        self.assertEqual(rewritten.count(archived), 2)
-        self.assertIn(f"{r.BASE}/releases/download/v{following}/AltTabZen-{following}.dmg)", rewritten)
+        self.assertIn(f"{r.BASE}/releases/download/v{following}/SwitchZen-{following}.dmg)", rewritten)
 
     def test_broken_download_link_leaves_both_files_unchanged(self):
         doc = self.root / "README.md"

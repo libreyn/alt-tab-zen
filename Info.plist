@@ -5,7 +5,7 @@
 <key>NSHumanReadableCopyright</key><string>Copyright (c) 2026 chanjeon-dev · GPL-3.0-only</string>
 <key>CFBundleDisplayName</key><string>SwitchZen</string>
 <key>CFBundleName</key><string>SwitchZen</string>
-<key>CFBundleIdentifier</key><string>com.thezensuite.AltTabZen</string>
+<key>CFBundleIdentifier</key><string>com.thezensuite.SwitchZen</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>

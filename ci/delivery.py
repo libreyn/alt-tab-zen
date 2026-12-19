@@ -5,30 +5,22 @@ import os
 from pathlib import Path
 import plistlib
 import re
-import shutil
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import release as r
 
-LEGACY = ROOT / "ci/legacy.xml"
-LEGACY_HASH = "12fdd66cd9813d1367f93f259873788633a67d6b97ad43f27d3e44c3017dcfd1"
 FEED = "appcast-v2.xml"
-OLD = "appcast.xml"
+MIRROR = "appcast.xml"
 SPEC = json.loads((ROOT / "ZenApp.json").read_text())
 check = r.require
 
 
 def baseline():
-    check(r.digest(LEGACY) == LEGACY_HASH, "Previous signed feed changed")
-    channel = ET.parse(LEGACY).find("channel")
-    check(channel.findtext(r.SPARKLE + "bundleIdentifier") == SPEC["sparkleSigningAccount"],
-          "Unexpected legacy identity")
-    item = channel.find("item")
-    return item.findtext(r.SPARKLE + "shortVersionString"), int(item.findtext(r.SPARKLE + "version"))
+    # Keep the build sequence anchored to the last release before the ID change.
+    return "0.5.4", 12
 
 
 def candidate(previous):
@@ -128,15 +120,11 @@ def validate_dmg(dmg, p):
 
 def verify_set(folder, p):
     name, checksum, _ = r.files(p[r.VERSION])
-    names = {name, checksum, OLD, FEED}
+    names = {name, checksum, MIRROR, FEED}
     check({x.name for x in folder.iterdir()} == names, "Incomplete or unexpected assets")
     check(all((folder / x).is_file() and not (folder / x).is_symlink() for x in names), "Invalid asset")
-    check(r.digest(folder / OLD) == LEGACY_HASH, "Legacy feed mismatch")
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        for item in (name, checksum, FEED):
-            shutil.copyfile(folder / item, root / (OLD if item == FEED else item))
-        r.verify(root, p)
+    check(r.digest(folder / MIRROR) == r.digest(folder / FEED), "Signed update feeds differ")
+    r.verify(folder, p)
     return {item: "sha256:" + r.digest(folder / item) for item in names}
 
 

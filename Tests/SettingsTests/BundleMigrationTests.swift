@@ -12,11 +12,17 @@ final class BundleMigrationTests: XCTestCase {
         }
         BundleMigration.run(defaults: defaults, source: source, target: target)
         XCTAssertNil(defaults.object(forKey: "groupApps"))
-        defaults.setPersistentDomain(["groupApps": true, "currentScreen": true, "unrelated": "skip",
+        defaults.setPersistentDomain(["alternateShortcut": "custom", "alwaysShowSearchBar": false,
+                                      "searchShortcut": "slash", "windowShortcut": "down",
+                                      "groupApps": true, "currentScreen": true, "unrelated": "skip",
                                       "excludedApps": ["io.github.chanjeon-dev.BarZen": "BarZen"],
                                       "SUEnableAutomaticChecks": false], forName: source)
         defaults.set(false, forKey: "currentScreen")
         BundleMigration.run(defaults: defaults, source: source, target: target)
+        XCTAssertEqual(defaults.string(forKey: "alternateShortcut"), "custom")
+        XCTAssertEqual(defaults.string(forKey: "searchShortcut"), "slash")
+        XCTAssertEqual(defaults.string(forKey: "windowShortcut"), "down")
+        XCTAssertEqual(defaults.object(forKey: "alwaysShowSearchBar") as? Bool, false)
         XCTAssertTrue(defaults.bool(forKey: "groupApps"))
         XCTAssertFalse(defaults.bool(forKey: "currentScreen"))
         XCTAssertEqual(defaults.object(forKey: "SUEnableAutomaticChecks") as? Bool, false)

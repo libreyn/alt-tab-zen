@@ -6,7 +6,7 @@ import ZenSystem
 public struct SwitchZenModule: ZenModule {
     public let id = BundleMigration.current
     public let name = "SwitchZen"
-    public let legacyIDs = [BundleMigration.previous]
+    public let legacyIDs = [BundleMigration.priorRelease, BundleMigration.previous]
 
     public init() {}
 

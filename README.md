@@ -18,28 +18,13 @@ SwitchZen shows one icon per app by default. If two of your three browser window
 <!-- zen-downloads -->
 <!-- /zen-downloads -->
 
-SwitchZen was previously called AltTabZen. The installer and checksum keep their original filenames for compatibility. Releases through v0.5.3 also use the earlier app name on disk. The rename keeps the existing bundle ID, settings and update channel used since v0.5.2. Quit the old copy before switching and keep only one copy running.
-
-**Upgrading from v0.5.1 or earlier?** Quit the old app and install the latest notarized DMG manually once. The v0.5.2 bundle ID uses a separate signed update feed. Check Accessibility and login settings after launch.
-
-<details>
-<summary>Last release with the previous bundle ID</summary>
-
-**[Download AltTabZen 0.5.1 for macOS](https://github.com/thezensuite/switch-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg)** · [All releases](https://github.com/thezensuite/switch-zen/releases) · [SHA-256](https://github.com/thezensuite/switch-zen/releases/download/v0.5.1/AltTabZen-0.5.1.dmg.sha256)
-
-</details>
+**Upgrading from v0.5.4 or earlier?** Quit the old copy and install the latest DMG manually once. Check Accessibility and Launch at login after opening SwitchZen.
 
 Requires macOS 14 Sonoma or later. The same disk image works on Apple Silicon and Intel Macs. You don’t need Xcode to install it.
 
 1. Download the DMG under **Assets** on the latest release page. The source archives contain code only.
 2. Open the DMG, drag **SwitchZen** onto **Applications**, then eject the disk image.
 3. Open **SwitchZen** from Applications. Look for the three-bar icon in the menu bar.
-
-### If macOS blocks the first launch
-
-Releases through v0.5.1 are ad hoc signed and **have not been notarized by Apple**. macOS may say it cannot verify the developer or check the app for malicious software.
-
-For those older releases, if you downloaded the DMG from this repository and trust it, try opening the installed app once. Then go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to AltTabZen. Confirm when prompted. If macOS reports malware or a damaged app, stop and do not override the warning. See [Apple’s guide to opening apps safely](https://support.apple.com/en-us/102445).
 
 <details>
 <summary>Optional download integrity check</summary>
@@ -48,7 +33,7 @@ Download both the DMG and the matching <code>.sha256</code> file to Downloads. R
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c AltTabZen-VERSION.dmg.sha256
+shasum -a 256 -c SwitchZen-VERSION.dmg.sha256
 ```
 
 </details>
@@ -176,9 +161,7 @@ Run `swift test` for the logic and offscreen UI tests. CI runs on Apple silicon 
 
 ### Bundle migration
 
-SwitchZen keeps the bundle ID `com.thezensuite.AltTabZen` used since v0.5.2. Quit the previous app before testing a replacement. The first launch imports missing preferences once and leaves the original domain intact. Check Accessibility and launch at login again in System Settings. macOS may require fresh approval.
-
-Only installations through v0.5.1 use the original signed feed and bundle ID. The one-time manual upgrade applies to those versions. The CI release keeps the original appcast.xml and signs a separate appcast-v2.xml for subsequent updates. Keep the existing product key and account in ZenApp.json.
+The standalone app and its Zen Suite module use `com.thezensuite.SwitchZen`. On first launch the app imports missing settings from the previous domain without changing it. macOS may request Accessibility access again. The signed feeds and DMG use the same existing Sparkle key.
 
 ### Release automation
 
@@ -199,7 +182,7 @@ Part of [Zen Suite](https://github.com/thezensuite).
 ## Standalone app and library
 
 The SwitchZen executable and an embedding host use the same SwitchZenModule library product.
-Import `SwitchZenModule` and `ZenModule`, then register `SwitchZenModule()` with `ZenModuleHost`. The earlier `AltTabModule` import remains available for existing hosts.
+Import `SwitchZenModule` and `ZenModule`, then register `SwitchZenModule()` with `ZenModuleHost`.
 Registration is inert. Start shared services once in the host, enable the module explicitly,
 and await disable or shutdown before discarding it. Embedded settings use an isolated domain.
 The standalone launcher retains the existing app identity, updater and settings.
